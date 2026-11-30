@@ -94,15 +94,20 @@ val operaRemoveAdTrackingPermissionsPatch = resourcePatch(
                 val node = children.item(i) as? Element ?: continue
                 val name = node.getAttribute("android:name")
                     .ifBlank { node.getAttributeNS(ANDROID_XML_NAMESPACE, "name") }
-                when {
-                    node.tagName in permissionTags && name in permissionNames -> {
-                        toRemove += node
-                        removedNames += name
-                    }
-                    node.tagName == "property" && name in propertyNames -> {
-                        toRemove += node
-                        removedNames += name
-                    }
+                if (node.tagName in permissionTags && name in permissionNames) {
+                    toRemove += node
+                    removedNames += name
+                }
+            }
+
+            val properties = document.getElementsByTagName("property")
+            for (i in 0 until properties.length) {
+                val node = properties.item(i) as? Element ?: continue
+                val name = node.getAttribute("android:name")
+                    .ifBlank { node.getAttributeNS(ANDROID_XML_NAMESPACE, "name") }
+                if (name in propertyNames) {
+                    toRemove += node
+                    removedNames += name
                 }
             }
 
