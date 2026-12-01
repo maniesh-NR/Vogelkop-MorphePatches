@@ -30,6 +30,59 @@ APKs, including the full decompressed partner whitelists.
 
 ---
 
+## Verification & development tracks (read this first)
+
+This repository contains **two distinct development tracks**. They share the
+same reverse-engineering evidence and the same Opera targets, but they are
+different artifacts and must not be confused:
+
+| Track | What it is | Latest artifact | Loaded by Morphe Manager? | Device-verified? |
+|---|---|---|---|---|
+| **A — Morphe `.mpp` bundle** (the public patch source) | Kotlin patches in `patches/src/main/kotlin/…`, built and released as `patches-<version>.mpp` | **v1.3.0** (10 patches) | **Yes** — add this repo as a Morphe patch source | No device test since the v1.3.0 rebuild. The v1.2.x lineage was device-tested via the on-host ladder (B0→X2). |
+| **B — custom universal APK** (historical, in `sandbox-backup/v14/` and the `sandbox-storage` release) | Pre-built, pre-signed Opera Beta APKs with a 44-patch smali set (40 enabled, 4 disabled) | **v14** (sha256 `0bab9fa5…329a1`) | No — these are APKs, not a Morphe source | v14 **pending**; v10 is the last device-proven floor (`44a70d1c…29ecd`). v11/v12/v13 are convicted unbootable. |
+
+**The features in Track B's custom APKs (first-run onboarding skip, ad-block
+defaults, VPN Pro removal, Rewards/eSIM menu removal, icon/wallpaper unlock,
+splash removal, etc.) are NOT in Track A's Morphe bundle.** The Morphe
+bundle's feature set is exactly the 10 patches in the "Patches" table below
+and in `patches-list.json`. A `docs/v1.3.2-ROADMAP.md` wishlist describes
+Track-B features that were planned for the Morphe bundle but were built in
+Track B instead; see [`docs/ROADMAP-RECONCILED.md`](docs/ROADMAP-RECONCILED.md)
+for the full status of every roadmap item.
+
+### Compatibility claims (evidence-based)
+
+- **Tested Opera versions:** stable `103.3.5234.91185`, Beta
+  `104.0.5262.91143`, GX `3.3.18`. Patches use structural fingerprints (SQL
+  text, class-name constants, resource-literal names, the `MainLibraryBoot: `
+  log tag) that are expected to survive across builds of the same version
+  family; a `version = null` experimental target lets users try newer
+  versions, but those are **untested**.
+- **A successful fingerprint match is NOT proof of functional compatibility.**
+  It only means the patch found its anchor strings. Runtime behaviour must be
+  verified on a device (the `Startup diagnostics` patch writes a
+  self-reported crash log to `Android/data/<package>/files/vogelkop-diag.log`
+  for exactly this purpose).
+- **Unsupported/untested:** any Opera version other than the three listed
+  above is untested. Patching a Play split bundle requires merging it to a
+  universal APK first (e.g. APKEditor `merge`).
+
+### The `miniverify` register-type gate (Track B)
+
+The Track-B build pipeline (`sandbox-backup/v14/build_v14.sh`) refuses to
+ship a custom APK unless `sandbox-backup/v14/scripts/miniverify.py` — a
+conservative Dalvik register-type checker — passes on every patched class.
+This gate caught (retrospectively) the `bo3` `VerifyError` class that killed
+v11/v12/v13; the host-only regression test
+[`sandbox-backup/v14/scripts/test_miniverify_bo3.py`](sandbox-backup/v14/scripts/test_miniverify_bo3.py)
+validates it reproduces ART's verdict on the stock/broken/fixed `bo3` forms.
+**Track A (the Morphe bundle) has no equivalent post-patch register-type
+gate** — the Morphe patcher reassembles the dex; there is no host-side
+verification that the result passes ART. This is a known gap (see
+[`docs/issue-4-analysis.md`](docs/issue-4-analysis.md)).
+
+---
+
 ## Patches
 
 | App | Patch | What it does |

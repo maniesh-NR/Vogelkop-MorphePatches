@@ -4,6 +4,18 @@
 crash stack (user logcat, 2026-11-16 17:35). Do not install v13 — it carries the
 same defect as v12. Install v14.**
 
+> **Verification status (2026-11-30 audit):** v14 is **verifier-clean by
+> construction** (miniverify PASS on all 16 patched classes / 293 methods) and
+> opcode-verified on the signed artifact's own bytes, but the **device verdict
+> is still PENDING** — no Android device or emulator was available to run the
+> `docs/v14-DEVICE-TEST-CHECKLIST.md` procedure. Static verification and
+> runtime verification are separate; do not infer device behaviour from the
+> static gates. The `miniverify` gate lives at
+> `sandbox-backup/v14/scripts/miniverify.py` (not `scripts/miniverify.py` as
+> earlier notes implied); the host-only regression test
+> `sandbox-backup/v14/scripts/test_miniverify_bo3.py` validates it reproduces
+> ART's verdict on the stock/broken/fixed `bo3` forms.
+
 Installs in place over v9/v10/v11/v12/v13 (same signing certificate) — no
 uninstall, no data loss.
 
@@ -55,7 +67,7 @@ flow** across control-flow merges, which is exactly what a deletion breaks.
 
 ## New pipeline gate: miniverify (the tool that would have caught this in v11)
 
-`scripts/miniverify.py` is a conservative Dalvik register-type checker
+`sandbox-backup/v14/scripts/miniverify.py` is a conservative Dalvik register-type checker
 (CFG + worklist dataflow over a type lattice with wide-pair modeling,
 `pN`-slot conversion and class-hierarchy/interface resolution across all five
 dex trees). It reproduces ART's verdict on this bug class exactly:
