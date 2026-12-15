@@ -118,7 +118,13 @@ val operaRemoveAdTrackingPermissionsPatch = resourcePatch(
                 )
             }
 
-            toRemove.forEach(manifest::removeChild)
+            // Remove each matched node from its actual parent. <uses-permission>
+            // elements are direct children of <manifest>, but <property> elements
+            // (found above via getElementsByTagName) are typically nested under
+            // <application>. Calling manifest.removeChild(node) on a node that is
+            // not a direct child of <manifest> throws DOMException(NOT_FOUND_ERR),
+            // so each node is removed from its own parentNode instead.
+            toRemove.forEach { node -> node.parentNode?.removeChild(node) }
             println(
                 "Opera permissions: removed ${removedNames.size} manifest entr(ies): " +
                     removedNames.joinToString(", "),
