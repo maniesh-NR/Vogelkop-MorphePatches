@@ -9,12 +9,14 @@ sha256 `0bab9fa5e8925b0634ff4e15a523eb8054f4687e9b54915a049e5fe6199329a1`.
 [`sandbox-backup/v14/patches/PATCHES.md`](../sandbox-backup/v14/patches/PATCHES.md).
 
 **Verification status: PENDING.** No Android device or emulator was available
-in the environment that produced this checklist. Every row below carries an
-explicit *static* / *runtime* distinction. Static verification was performed
-on the signed artifact's own bytes (opcode-level patch re-verification,
-miniverify register-type gate, class-set equality, asset-byte-identity,
-bo3 exact-delta gate — see `docs/PATCH-NOTES-v14.md`). Runtime verification
-requires the device steps in §3 and has NOT been run.
+in the environment that produced this checklist (reconfirmed 2026-12-01: no
+`adb`, emulator, Android SDK, or `/dev/kvm` present in the execution
+environment). Every row below carries an explicit *static* / *runtime*
+distinction. Static verification was performed on the signed artifact's own
+bytes (opcode-level patch re-verification, miniverify register-type gate,
+class-set equality, asset-byte-identity, bo3 exact-delta gate — see
+`PATCH-NOTES-v14.md`). Runtime verification requires the device steps in §3
+and has NOT been run. No feature is marked Passed without runtime evidence.
 
 ---
 
@@ -98,8 +100,12 @@ adb logcat -c
 adb shell monkey -p com.opera.browser.beta -c android.intent.category.LAUNCHER 1
 sleep 30
 adb logcat -b crash -d > v14-crash.log
-adb logcat -d VogelkopDiag:* *:S > v14-diag.log
+adb logcat -d > v14-full.log
 adb logcat -d | grep -iE "FATAL|AndroidRuntime|VerifyError|bo3|Lazy" > v14-main.log
+# NOTE: the VogelkopDiag self-reporting log (vogelkop-diag.log) and the
+# VogelkopDiag logcat tag exist only on Track-A (Morphe bundle) builds that
+# include the Startup diagnostics patch. The v14 custom APK is Track B and
+# does NOT carry that extension, so capture the full logcat instead.
 
 # 3. Play Protect (Play Store UI): avatar -> Play Protect -> Scan now.
 #    Expect "No harmful apps found"; re-check after 24-48h.
@@ -127,6 +133,11 @@ is a FAIL). Specifically:
 
 - **Startup**: the app stays up past 30 s, reaches the start page, and
   survives a relaunch. Any `FATAL` / `VerifyError` in logcat = FAIL.
+- **Normal navigation**: open the main menu, Settings, the start page, and at
+  least one web page; confirm no screen is blank/crashed and no uncaught
+  exception appears in logcat during navigation. A missing menu row that is
+  *intended* to be removed (Rewards, eSIM, default-browser) is PASS; a missing
+  row that should be present, or a blank screen, is FAIL.
 - **Rewards**: the main menu has no Rewards row AND the menu is otherwise
   intact (not a blank/crashed screen).
 - **Premium icons & wallpapers**: at least one previously-locked icon and
@@ -160,4 +171,4 @@ is a FAIL). Specifically:
      written.
   6. Maintainer-direct blocklist updates — disabled since v13; the v14+
      redesign must respect the k9d content-hash invariant (see
-     `docs/updater-hardening-spec.md`).
+     `updater-hardening-spec.md`).
