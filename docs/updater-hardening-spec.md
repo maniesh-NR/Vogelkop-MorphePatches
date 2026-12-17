@@ -2,8 +2,15 @@
 
 **Roadmap item:** RD.3 (Updater hardening pack, `docs/v13-ROADMAP.md`).
 **Track:** B (custom universal APK, `sandbox-backup/v14/patches/adblock/`).
-**Status:** AB.5–AB.8 are **NOT implemented**; AB.1–AB.4 are **DISABLED**
-(the v12 startup-crash revert). This document records the current state, the
+**Status:** AB.5–AB.8 are **NOT implemented**; AB.1–AB.4 are **DISABLED**.
+They were disabled by the v13 revert that followed the v12 startup crash;
+that revert's causation hypothesis was **subsequently rejected** by the logcat
+adjudication (the confirmed crash was the `bo3` register-type `VerifyError`
+from PT.1/PT.3 — see
+[`docs/moe/2026-11-16-v14-logcat/ROOT-CAUSE-ADJUDICATION.md`](moe/2026-11-16-v14-logcat/ROOT-CAUSE-ADJUDICATION.md)).
+AB.1–AB.4 stay disabled because of the separately documented `k9d`
+content-hash pairing invariant break (§1) — an updater **integrity** defect,
+not a startup-crash cause. This document records the current state, the
 design of each requirement, the concrete blocker, and the reference logic
 validated host-only by
 [`sandbox-backup/v14/scripts/test_updater_hardening.py`](../sandbox-backup/v14/scripts/test_updater_hardening.py).
@@ -14,7 +21,7 @@ validated host-only by
 
 | Req | Title | Status | Evidence |
 |---|---|---|---|
-| AB.1–AB.4 | Maintainer-direct blocklist updates (hash→URL map, URL redirect, gzip normalizer, checksum-gate bypass) | **DISABLED** | `updater_redirect.py` sets `ENABLED = False`; all four patches carry `enabled=ENABLED`; `PATCHES.md` ledger marks them **NO**. Root cause of the v12 crash (breaks the `k9d` content-hash pairing invariant). |
+| AB.1–AB.4 | Maintainer-direct blocklist updates (hash→URL map, URL redirect, gzip normalizer, checksum-gate bypass) | **DISABLED** | `updater_redirect.py` sets `ENABLED = False`; all four patches carry `enabled=ENABLED`; `PATCHES.md` ledger marks them **NO**. Disabled by the v13 revert after the v12 crash. They break the `k9d` content-hash pairing invariant — a real updater-**integrity** defect and the reason they remain disabled — but they did **not** cause the v12 startup crash: the logcat adjudication rejected that hypothesis and convicted the PT.1/PT.3 `bo3` register-type `VerifyError` (`docs/moe/2026-11-16-v14-logcat/ROOT-CAUSE-ADJUDICATION.md`). |
 | AB.5 | Scoped checksum gate | **Not implemented** | No `f9.w(hash)Z` patch is registered; `lj3.b` still has the stock strict SHA-256 gate (AB.4's unconditional `const/4 v3, 0x1` bypass is NOT applied because AB.4 is disabled). |
 | AB.6 | `f9.v` fail-closed (body-size cap, payload sniff, no plain-bytes fallback) | **Not implemented** | No body-size guard or payload sniff exists; the `f9.v` gzip normalizer is not in the build (AB.3 disabled). |
 | AB.7 | Estonia URL swap | **Not implemented** | `updater_map.json` still maps the Estonia hash to `https://adblock.ee/list.php` (the live cross-host-redirecting URL); the GRAY-verified canonical replacement `https://raw.githubusercontent.com/sander85/uBO-et/master/list.txt` is NOT applied. |
@@ -24,7 +31,13 @@ validated host-only by
 characterisation (AB.1–AB.4 disabled, AB.5–AB.8 not implemented, AB.7 URL
 not swapped) and validates the reference logic for AB.5 (scope map:
 mapped→mismatch allowed, unmapped→strict SHA-256, case-insensitive) and AB.8
-(redirect policy: no 3xx followed). GREEN.
+(redirect policy: no 3xx followed). Verified result (independent rerun
+2026-12-17): **6 enforced assertions PASS, 2 informational state
+observations (INFO), 0 FAIL, exit 0**. The two INFO lines honestly report
+unimplemented features (the AB.7 Estonia URL swap is not applied; only
+AB.1–AB.4 are registered, i.e. AB.5–AB.8 are not implemented) and are **not**
+passing assertions about implemented functionality — earlier summaries that
+counted this suite as "7/7" are corrected accordingly.
 
 ---
 
@@ -110,10 +123,14 @@ performed safely), the work performed here is:
   §3 blocker.
 - "Relevant tests pass." — **Done**: `test_updater_hardening.py` GREEN
   (reference logic + current-state characterisation).
-- "Update failures are handled safely." — **Current state is safe by
-  removal**: AB.1–AB.4 are disabled, so the updater is stock (content-addressed
-  CDN, hash-verified, streamed to disk). The hardening pack's failure handling
-  (AB.6 fail-closed) is specified but not yet in smali.
+- "Update failures are handled safely." — **Current state is unmodified stock
+  behaviour, which is not a claim of proven safety**: AB.1–AB.4 are disabled,
+  so no untrusted source is introduced and the stock content-addressed CDN
+  path (hash-verified, streamed to disk) runs unchanged. The stock updater's
+  own audit risks (R2–R7) remain open, the hardening pack's failure handling
+  (AB.6 fail-closed) is specified but not yet in smali, and **the updater has
+  not been proven safe** — RD.3 exists precisely because stock behaviour was
+  judged insufficient.
 - "The roadmap accurately reflects the result." — **Done**:
   `docs/ROADMAP-RECONCILED.md` RD.3 row updated.
 - "Do not introduce automatic blocklist updates from untrusted sources or
