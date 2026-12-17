@@ -4,7 +4,7 @@
 **Build:** `OperaBeta-104.0.5262.91143-custom-v14-universal.apk`,
 sha256 `0bab9fa5e8925b0634ff4e15a523eb8054f4687e9b54915a049e5fe6199329a1`.
 **Signer cert SHA-256:** `62:C9:FA:6F:DA:E6:82:66:29:93:A5:AB:41:7C:71:17:79:D1:A0:BC:8F:F6:43:E4:4D:E5:20:11:87:A9:6A:DF`
-(same as v9–v13 → in-place upgrade, no uninstall).
+(same as v9–v13 → in-place upgrade path exists; see §2.1 and §5).
 **Patch bundle:** 44 patches (40 enabled, 4 disabled) — ledger at
 [`sandbox-backup/v14/patches/PATCHES.md`](../sandbox-backup/v14/patches/PATCHES.md).
 
@@ -15,8 +15,16 @@ environment). Every row below carries an explicit *static* / *runtime*
 distinction. Static verification was performed on the signed artifact's own
 bytes (opcode-level patch re-verification, miniverify register-type gate,
 class-set equality, asset-byte-identity, bo3 exact-delta gate — see
-`PATCH-NOTES-v14.md`). Runtime verification requires the device steps in §3
-and has NOT been run. No feature is marked Passed without runtime evidence.
+`PATCH-NOTES-v14.md` and the reproducibility table in §6). Runtime verification
+requires the device steps in §3 and has NOT been run. No feature is marked
+Passed without runtime evidence.
+
+**What miniverify does and does not prove:** miniverify is a static, host-side
+register-type analysis of *disassembled* bytecode. A PASS means no
+register-type conflicts were found in the analyzed classes — the `bo3`
+VerifyError class that killed v11/v12/v13 is ruled out for the analyzed code.
+It does **not** prove that the app starts on Android: runtime startup,
+navigation and relaunch can only be established by the device steps in §3.
 
 ---
 
@@ -28,7 +36,7 @@ signed APK's own dexes; "Runtime" = needs a device.
 
 | Feature | Patch ID(s) | Target | Effect | Static | Runtime |
 |---|---|---|---|---|---|
-| **Opera startup (no crash)** | PT.1, PT.3 (v14 rewrite) | `bo3.smali` | invoke-only deletion of the Rewards + default-browser row-adds; consts kept as dead stores → verifier-clean | PASS (miniverify + bo3 exact-delta gate) | **PENDING** — must stay up past 5–10 s |
+| **Opera startup (no crash)** | PT.1, PT.3 (v14 rewrite) | `bo3.smali` | invoke-only deletion of the Rewards + default-browser row-adds; consts kept as dead stores → verifier-clean | PASS (miniverify + bo3 exact-delta gate) | **PENDING** — acceptance: stays up ≥ 30 s, navigates normally, relaunches cleanly (§4). Surviving the historical ~5–10 s crash window of v11/v12/v13 is necessary but NOT sufficient |
 | Opera startup (skip onboarding) | P1 | `OperaApplication.smali` | `a()Z → return true` (skips T&C, default-browser prompt, CMP consent, interests, "Start browsing") | PASS (opcode-verified) | **PENDING** — first screen is the start page |
 | Opera startup (splash) | P6, P7 | `SplashView.smali`, `ssi.smali` | white splash background, spinner never shown | PASS | **PENDING** — no 2 s loading circle |
 | **Rewards** | PT.1 | `bo3.smali` | Rewards menu row never added (verifier-safe) | PASS | **PENDING** — main menu has no Rewards row |
@@ -79,33 +87,64 @@ signed APK's own dexes; "Runtime" = needs a device.
 | Device / emulator | (record model + ABI; note ARM vs x86) |
 | Patch bundle version | v14 (40 enabled / 4 disabled) |
 | Selected patches | all 40 enabled (AB.1–AB.4 disabled by the registry) |
-| Install profile | in-place over v9–v13 (same cert) AND fresh install (`pm clear` after install) — test both (N3 risk: upgrade over a crashed v11/v12 inherits unknown /data) |
+| Install profile | one of **U / C / F** from §2.1 (record which was used; test more than one if the device situation allows) |
+
+### 2.1 Installation profiles (three distinct cases — do not conflate them)
+
+| Profile | Commands | What it actually tests | Destructive? |
+|---|---|---|---|
+| **U — In-place upgrade, data preserved** | `adb install -r <v14.apk>` over an existing v9–v13 install | Upgrade-path compatibility: v14 code running against data written by an older build — including the N3 risk (data left behind by a previously crashed v11/v12 install, which may hold unknown state) | No — application data is preserved |
+| **C — Clean data via `pm clear`** | `adb install -r <v14.apk>` **then** `adb shell pm clear com.opera.browser.beta` | First-run behavior of an *already-installed* APK with factory-fresh app data | **Yes — wipes ALL application data** (settings, per-app files, databases, caches; runtime-permission grants reset). The APK itself stays installed. **`pm clear` is NOT a fresh installation** — it neither removes the APK nor reproduces a true out-of-box install |
+| **F — True fresh installation** | `adb uninstall com.opera.browser.beta` **then** `adb install <v14.apk>` | The genuine out-of-box path: nothing pre-existing (no prior data, no prior install record) | **Yes — the uninstall permanently removes the app AND all its data**, after which the new install starts from nothing |
+
+**Safety requirements (read before running C or F):** both profiles destroy
+application data unconditionally, and F additionally removes the installed
+app. Run them **only on a dedicated test device or emulator**, or after
+copying off anything that must survive — Android has no reliable full
+app-data backup for production, non-debuggable apps (`adb backup` is
+deprecated and unreliable for this). Do not run destructive profiles on a
+device holding real user data.
 
 ---
 
 ## 3. Device test procedure
 
 ```bash
+# Platform assumptions: adb (Android platform-tools) on PATH; a device or
+# emulator attached with USB debugging enabled; a POSIX shell for the
+# background-job syntax below. Tested shell syntax assumes bash.
+
 # 0. Pre-flight
 adb devices
 adb shell getprop ro.build.version.sdk                    # expect >= 29
 adb shell dumpsys package com.opera.browser.beta | grep -E "versionName|lastUpdateTime"
 
-# 1. Install (in-place over v13; same cert -> -r). For fresh-install profile,
-#    follow with: adb shell pm clear com.opera.browser.beta
+# 1. Install per the chosen profile from §2.1. Example for Profile U:
 adb install -r OperaBeta-104.0.5262.91143-custom-v14-universal.apk
+#    Profile C additionally: adb shell pm clear com.opera.browser.beta
+#    Profile F:             adb uninstall com.opera.browser.beta
+#                           adb install OperaBeta-104.0.5262.91143-custom-v14-universal.apk
+adb shell dumpsys package com.opera.browser.beta | grep -E "versionName|lastUpdateTime"   # verify the install actually landed
 
-# 2. Launch + capture (v11/v12/v13 died ~5-10s; v14 is verifier-clean)
+# 2. Launch + capture. Start CONTINUOUS capture BEFORE launching so nothing is
+#    lost between reproduction and capture; preserve the FULL log, filter later.
 adb logcat -c
+adb logcat -v threadtime > v14-continuous.log &
+CAPTURE_PID=$!
 adb shell monkey -p com.opera.browser.beta -c android.intent.category.LAUNCHER 1
 sleep 30
-adb logcat -b crash -d > v14-crash.log
-adb logcat -d > v14-full.log
-adb logcat -d | grep -iE "FATAL|AndroidRuntime|VerifyError|bo3|Lazy" > v14-main.log
+kill $CAPTURE_PID
+# All-buffer snapshot as a complement, taken immediately after the observation
+# window (or immediately after any crash):
+adb logcat -d -b all > v14-allbuffers.log
+# Filtered views are DERIVED from the preserved full logs — never captured in
+# their place:
+grep -iE "FATAL|AndroidRuntime|VerifyError|bo3|Lazy" v14-continuous.log > v14-main.log
 # NOTE: the VogelkopDiag self-reporting log (vogelkop-diag.log) and the
 # VogelkopDiag logcat tag exist only on Track-A (Morphe bundle) builds that
 # include the Startup diagnostics patch. The v14 custom APK is Track B and
-# does NOT carry that extension, so capture the full logcat instead.
+# does NOT carry that extension, so there is no VogelkopDiag tag to filter
+# for here — capture the full logcat instead.
 
 # 3. Play Protect (Play Store UI): avatar -> Play Protect -> Scan now.
 #    Expect "No harmful apps found"; re-check after 24-48h.
@@ -116,9 +155,8 @@ adb logcat -d | grep -iE "FATAL|AndroidRuntime|VerifyError|bo3|Lazy" > v14-main.
 # 5. Updater soak: leave installed >= 48h (list TTL = 1 day), re-run step 2,
 #    confirm no FATAL and lists still function; record adblock %.
 
-# 6. Rollback if needed:
-adb install -r -d OperaBeta-104.0.5262.91143-custom-v10-universal.apk
-#   (sha256 44a70d1c4f4c0c0bc7399f3e2f1cb6bc1536413e723f8b7377e913c808829ecd)
+# 6. Rollback attempt if needed — see §5 FIRST: it is a downgrade ATTEMPT,
+#    not a guaranteed rollback. Verify any install result before trusting it.
 ```
 
 ---
@@ -129,10 +167,13 @@ For each row in §1 marked Runtime PENDING, record PASS / FAIL / N-A with a
 screenshot or log excerpt. A feature counts as PASS only when its intended
 *behavior* is observed — not merely when the corresponding menu entry
 disappears (a menu entry can vanish because the whole screen crashed, which
-is a FAIL). Specifically:
+is a FAIL). The startup acceptance threshold is **≥ 30 seconds of uptime,
+plus successful navigation and a successful relaunch** — surviving less than
+that, or surviving 30 s but failing navigation/relaunch, is not a pass.
+Specifically:
 
-- **Startup**: the app stays up past 30 s, reaches the start page, and
-  survives a relaunch. Any `FATAL` / `VerifyError` in logcat = FAIL.
+- **Startup**: the app stays up ≥ 30 s, reaches the start page, and survives
+  a relaunch. Any `FATAL` / `VerifyError` in the preserved logs = FAIL.
 - **Normal navigation**: open the main menu, Settings, the start page, and at
   least one web page; confirm no screen is blank/crashed and no uncaught
   exception appears in logcat during navigation. A missing menu row that is
@@ -154,10 +195,78 @@ is a FAIL). Specifically:
 
 ---
 
-## 5. Rollback and known open items
+## 5. Rollback safety
 
-- **Rollback:** v10 (sha256 `44a70d1c…29ecd`) is the last device-proven
-  floor. `adb install -r -d <v10.apk>`.
+- **`adb install -r -d <v10.apk>` is a downgrade ATTEMPT, not a guaranteed
+  rollback.** Before relying on it, understand each failure mode:
+  - **Android downgrade restrictions**: `adb install -d` requests
+    `INSTALL_ALLOW_DOWNGRADE`, which modern Android honors **only for
+    debuggable packages**. These custom builds are release-signed and not
+    debuggable, so expect the install to be refused (e.g.
+    `INSTALL_FAILED_VERSION_DOWNGRADE` or a comparable error) on current
+    Android builds.
+  - **Signing-certificate requirement**: the older APK must be signed with
+    the *same* certificate as the installed build (both are the v9-lineage
+    key here); a mismatch fails outright
+    (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
+  - **Data compatibility**: even if the downgrade installs, application
+    data written by v14 (settings with newer schemas, updated databases) may
+    be unreadable or misinterpreted by v10. Android never migrates app data
+    backwards — expect possible crashes or silently reset settings on the
+    older build's first launch.
+  - **Verify, don't assume**: after any install command, confirm the result
+    with
+    `adb shell dumpsys package com.opera.browser.beta | grep -E "versionName|lastUpdateTime"`.
+- **Data-loss risks**: the downgrade attempt itself does not clear data, but
+  its common "fallback" — uninstalling v14 to install v10 — **destroys all
+  application data**. Do not uninstall as an automatic fallback; uninstalling
+  also converts the rollback into a first-run of v10 rather than a
+  restoration of the previous state.
+- **Preservation**: keep the known-good v10 APK
+  (sha256 `44a70d1c4f4c0c0bc7399f3e2f1cb6bc1536413e723f8b7377e913c808829ecd`)
+  and verify its checksum before use; if the device holds data worth
+  keeping, copy it off before any destructive profile (§2.1) or downgrade
+  attempt — on a dedicated test device there is nothing to lose. If the
+  downgrade is refused and v14 misbehaves, prefer capturing diagnostics
+  (§3) over destructive recovery.
+
+---
+
+## 6. Static-verification reproducibility
+
+The v14 verification gates live in this repository, but several of their
+*inputs* (Opera dexes, base APKs, the toolchain, the signing keystore) do
+not — they are `sandbox-storage` GitHub-release assets. What can be
+reproduced, from where, with which inputs:
+
+| Verification | Anchor in this repo | Reproduce with | Inputs present in this repo? |
+|---|---|---|---|
+| Synthetic register-type regression (the `bo3` defect class) | [`sandbox-backup/v14/scripts/test_miniverify_bo3.py`](../sandbox-backup/v14/scripts/test_miniverify_bo3.py) driving [`miniverify.py`](../sandbox-backup/v14/scripts/miniverify.py) | `python3 sandbox-backup/v14/scripts/test_miniverify_bo3.py` (host-only, Python stdlib only) | **Yes — fully runnable as-is** (3/3 assertions GREEN, re-run 2026-12-15). This is *synthetic* regression testing: it proves miniverify reproduces ART's verdict on synthetic stock/broken/fixed `bo3` smali |
+| Register-type verification of the actual disassembled v14 dexes | [`sandbox-backup/v14/build_v14.sh`](../sandbox-backup/v14/build_v14.sh) gate **[4b]** (miniverify over `verify-off-c1`/`verify-off-c3`, disassembled with `--code-offsets`) | `bash sandbox-backup/v14/build_v14.sh` | **No** — requires `sandbox-backup/v14/tools/` (baksmali 2.5.2 / smali 2.5.2 / dexlib2 / util / guava / jcommander / antlr-runtime jars), `sandbox-backup/v14/dex/v9/*.dex`, `sandbox-backup/v14/apks/v12.apk` and `sandbox-backup/forensics/*` trees. None are committed; they are `sandbox-storage` release assets |
+| bo3 exact-delta verification (v14 bo3 == stock bo3 minus exactly the two row-add invokes, label-normalized) | `build_v14.sh` gate **[5]** (unified-diff comparison against disassembled stock bo3) | same build | same missing inputs as above |
+| Class-set verification (45,244/45,244 classes) | `build_v14.sh` gate **[3b]**, using `dex_classes` from [`sandbox-backup/v14/scripts/verify_v9.py`](../sandbox-backup/v14/scripts/verify_v9.py) | same build | same missing inputs as above |
+| Asset byte-identity (`assets/op/abp.manifest` byte-identical to the v12/stock layer) | `build_v14.sh` steps **[6]** and **[8b]** | same build | same missing inputs as above |
+| APK signature + hash verification | `build_v14.sh` steps **[7]/[8]** (uber-apk-signer with the v9-lineage keystore + structural walk via `verify_v9.py`) | `sha256sum <apk>` must equal `0bab9fa5e8925b0634ff4e15a523eb8054f4687e9b54915a049e5fe6199329a1`; `apksigner verify --print-certs <apk>` (or `keytool -printcert -jarfile`) must show cert SHA-256 `62:C9:FA:6F:…:A9:6A:DF` | **No** — the shipped APK and `opera-custom-build.keystore` are `sandbox-storage` release assets, not committed |
+| Recorded gate results for the exact shipped file (historical evidence) | [`PATCH-NOTES-v14.md`](PATCH-NOTES-v14.md) (byte-identical copy at `sandbox-backup/v14/PATCH-NOTES-v14.md`) and the patch ledger [`sandbox-backup/v14/patches/PATCHES.md`](../sandbox-backup/v14/patches/PATCHES.md) | cited evidence — not re-executed here | n/a |
+
+**Missing prerequisites to re-run gates [3b]–[8b] from a plain clone:** the
+`sandbox-storage` release assets must be fetched first — the v14/v12/v10
+APKs, the v9 dex set, `opera-custom-build.keystore`, and the baksmali/smali
+toolchain jars placed at the paths `build_v14.sh` hard-references
+(`sandbox-backup/v14/tools/`, `sandbox-backup/v14/dex/v9/`,
+`sandbox-backup/v14/apks/`, `sandbox-backup/forensics/`). Until then, the
+recorded results in `PATCH-NOTES-v14.md` are the preserved evidence for the
+shipped file. No paths, commands or results beyond those listed here are
+claimed.
+
+---
+
+## 7. Rollback artifact and known open items
+
+- **Known-good rollback artifact:** v10 (sha256
+  `44a70d1c4f4c0c0bc7399f3e2f1cb6bc1536413e723f8b7377e913c808829ecd`) is the
+  last device-proven floor — but see §5 for why installing it over v14 is a
+  downgrade attempt, not a guaranteed rollback.
 - **Do NOT install v13** — it carries the same broken `bo3` as v11/v12
   (miniverify-convicted unbootable; never device-tested).
 - **Known open items (unchanged from v12/v13, see `PATCH-NOTES-v14.md`):**
