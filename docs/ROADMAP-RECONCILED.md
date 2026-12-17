@@ -28,8 +28,9 @@ Track-A (Morphe bundle) release unless it is demonstrably implemented as a
 Kotlin patch in `patches/src/main/kotlin/…`. The Track-B smali patches (P1
 onboarding skip, PD.* defaults, PT.* menu rows, PV.* VPN surfaces, PA.1
 unlock, etc.) are NOT in the Morphe bundle. The Morphe bundle's feature set
-is the 10 patches listed in `patches-list.json` and the README's "Patches"
-table.
+is the 10 patches listed in [`patches-list.json`](../patches-list.json)
+(the README's "Patches" table shows the 9 feature patches; the 10th —
+*Startup diagnostics* — is documented in its own README section).
 
 ---
 
@@ -45,10 +46,20 @@ source, the `sandbox-backup/v14/patches/` registry, the release tags, and the
 - **Track:** B
 - **Status: Implemented, verification pending.** The exact adb protocol is
   written in `docs/v13-ROADMAP.md` RD.1 and re-stated in
-  `docs/v14-DEVICE-TEST-CHECKLIST.md`. No device test has been run for v12
-  (crashed) or v14 (verifier-clean, pending). v10 remains the device-proven
-  floor.
-- **Evidence:** `STATE.md` device-verdict table; `docs/v14-DEVICE-TEST-CHECKLIST.md`.
+  `docs/v14-DEVICE-TEST-CHECKLIST.md`. The formal checklist procedure has
+  never been executed, but the device evidence must not be understated:
+  **v12 was device-run and produced the first real crash stack** — the
+  load-time `bo3` `VerifyError` captured by the user on 2026-11-16, the
+  decisive evidence in
+  `docs/moe/2026-11-16-v14-logcat/ROOT-CAUSE-ADJUDICATION.md`.
+  **v13 has static evidence of the same defect** (bo3 byte-identical across
+  v11/v12/v13; miniverify REJECT) and was never device-run — convicted
+  unbootable on static grounds. **v14 runtime verification remains pending**
+  (verifier-clean on static gates only). **v10 remains the historical
+  device-proven baseline** (the last device-proven floor).
+- **Evidence:** `STATE.md` device-verdict table (v10 boots; v11/v12 crash
+  every launch; v13 not tested, convicted by miniverify; v14 pending);
+  `docs/v14-DEVICE-TEST-CHECKLIST.md`.
 
 ### RD.2 — Bisection tooling + ledger provenance fix (S)
 - **Track:** B
@@ -71,7 +82,10 @@ source, the `sandbox-backup/v14/patches/` registry, the release tags, and the
 - **Track:** B
 - **Status: Partially implemented — design + host-only reference logic done;
   AB.5–AB.8 smali patches BLOCKED on target dex access.**
-  AB.1–AB.4 are DISABLED (the v12 crash revert). AB.5–AB.8 are NOT implemented.
+  AB.1–AB.4 are DISABLED (reverted in v13 after the v12 crash; that causation
+  hypothesis was later rejected by the logcat adjudication — they stay
+  disabled for the separately documented `k9d` content-hash integrity
+  defect, see `updater-hardening-spec.md` §1). AB.5–AB.8 are NOT implemented.
   See [`docs/updater-hardening-spec.md`](updater-hardening-spec.md) for the
   full status, design and blocker; `test_updater_hardening.py` validates the
   reference logic host-only.
