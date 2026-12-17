@@ -5,8 +5,9 @@
 two open PRs (`audit-exec-1-6` → PR #6, `maniesh-nr-bug-audit-roadmap` → PR #5).
 **Base HEADs at execution start (independently verified):** PR #5 = `4c23114c`,
 PR #6 = `7c77f1c9`, `main` = `e16c1a8e`.
-**Heads at execution end:** PR #5 = `4945374a` (one commit added), PR #6 = `ac5b0422`
-(three commits added), `main` unchanged.
+**Heads at execution end:** PR #5 = `4945374a` (one commit added), PR #6 = `7c77f1c9`
++ the Execution-7 commits (`eec2108`, `955011c`, `ac5b042`, and the commit carrying
+this report plus its self-consistency fix), `main` unchanged.
 
 **Scope note (honest disclosure):** the Execution 7 workstream sub-items were executed
 from the preserved session summary of the order; the original full instruction text
@@ -104,14 +105,15 @@ it from the outside (Python model + JVM DOM test); nothing was refactored or
   removal-execution version; PR #6: older 4-assertion discovery-only version). It was
   **removed from `audit-exec-1-6`** (`ac5b042`) so a single authoritative copy lives
   with the code it validates on PR #5. After the deletion the two diffs share **no
-  files** (PR #5 = 6 files, PR #6 = 9 files — verified via the PRs' file lists).
+  files** (PR #5 = 6 files, PR #6 = 10 files once this report is included — verified
+  via the PRs' file lists).
 - **Required branch adjustment:** exactly that deletion; no other branch surgery.
 - **Final expected file ownership:** PR #5 owns the Kotlin production changes and
   `tools/test_manifest_property_nesting.py`, `tools/test_patch_list_generator.py`,
   `tools/DomRemovalJvmTest.java`; PR #6 owns `README.md`, `docs/PATCH-NOTES-v14.md`,
   `docs/ROADMAP-RECONCILED.md`, `docs/issue-4-analysis.md`,
   `docs/updater-hardening-spec.md`, `docs/v14-DEVICE-TEST-CHECKLIST.md`,
-  `sandbox-backup/v14/PATCH-NOTES-v14.md`,
+  `docs/EXECUTION-7-REPORT.md`, `sandbox-backup/v14/PATCH-NOTES-v14.md`,
   `sandbox-backup/v14/scripts/test_miniverify_bo3.py`,
   `sandbox-backup/v14/scripts/test_updater_hardening.py`.
 - **Recommended merge order:** either order is conflict-free; convention: **PR #5
@@ -194,17 +196,20 @@ Issue #4.
 ### 10. Interruption tolerance and persistence — PASS
 - Every workstream landed as its own **scoped commit** on the correct branch, giving
   durable recovery points in the git history:
-  - `audit-exec-1-6`: `eec2108` (A1–A5) → `955011c` (A6) → `ac5b042` (C dedup);
-    final head `ac5b0422`.
+  - `audit-exec-1-6`: `eec2108` (A1–A5) → `955011c` (A6) → `ac5b042` (C dedup) →
+    the commit carrying this report (Workstream E) and its self-consistency fix.
   - `maniesh-nr-bug-audit-roadmap`: `4945374` (B); final head `4945374a`.
 - **Read-back verification after every push** (the recorded persistence protocol):
   each pushed file was re-fetched from its new head and compared by SHA-256 —
   checklist (`3bb82c95…`), both PATCH-NOTES copies (`88d147ac…`), all three
   Workstream B files (`a038d905…`, `4bf7d3cb…`, `2ee89cc3…`), and the dedup deletion
-  (404 + the PR #5 copy still 200). Every push persisted.
-- Local working state (recoverable checkpoints `checkpoint-0` … `checkpoint-3` plus
-  the sanitized Workstream D evidence) is preserved outside the repo; this document
-  is the in-repo recovery record.
+  (404 + the PR #5 copy still 200). Every push persisted. This report itself was
+  read back from its commit (`be13c77e`, sha256 `8878f23c…`) before being corrected.
+- Working state (checkpoints `checkpoint-0` … `checkpoint-3` plus the sanitized
+  Workstream D evidence) was preserved in the sandbox working directory; the sandbox
+  was recycled mid-execution and the execution was resumed **from the git history
+  and the read-back verifications alone** — demonstrating the recovery protocol
+  works. This document is the in-repo recovery record.
 
 ---
 
