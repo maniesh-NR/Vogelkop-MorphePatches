@@ -181,7 +181,7 @@ it from the outside (Python model + JVM DOM test); nothing was refactored or
 | Suite | Branch | Assertions | Result |
 |---|---|---|---|
 | `sandbox-backup/v14/scripts/test_miniverify_bo3.py` | PR #6 | 3/3 | GREEN |
-| `sandbox-backup/v14/scripts/test_updater_hardening.py` | PR #6 | 7/7 | GREEN |
+| `sandbox-backup/v14/scripts/test_updater_hardening.py` | PR #6 | 6 PASS + 2 INFO (see ERRATUM) | exit 0 — enforced assertions GREEN |
 | `tools/test_manifest_property_nesting.py` | PR #5 | 13/13 | GREEN |
 | `tools/test_patch_list_generator.py` | PR #5 | 7/7 | GREEN |
 | `tools/DomRemovalJvmTest.java` (JVM `org.w3c.dom`) | PR #5 | 8/8 | GREEN |
@@ -234,3 +234,45 @@ Issue #4.
 4. **AB.5–AB.8 remain unimplemented** — blocked on target Opera dex access (design +
    host reference logic ready, unchanged by this execution).
 5. **RD.2 ledger provenance** remains partially implemented (untouched scope).
+
+---
+
+## ERRATUM — issued by the Execution 8 audit (2026-12-17)
+
+An independent review (and the Execution 8 audit that followed it) re-inspected
+the live repository, reran all five host regression suites, and simulated
+both merge orders. The corrections below are authoritative; the original
+text is preserved above unchanged for the record.
+
+1. **Item 9 — consolidated test evidence, updater-suite count.** This report
+   listed `test_updater_hardening.py` as "7/7 GREEN". The actual, reproducible
+   result (independently rerun 2026-12-17 on branch head `339168dd`, and
+   rerun again by Execution 8) is **6 enforced assertions PASS, 2
+   informational state observations (INFO), 0 FAIL, exit 0**. The suite has
+   never produced seven uniform passing assertions: its two INFO lines
+   honestly report unimplemented features — the AB.7 Estonia URL swap is not
+   applied, and only AB.1–AB.4 are registered (AB.5–AB.8 not implemented) —
+   and are not passing assertions about implemented functionality. The
+   "7/7" figure (and the PR #6 description line built on it) is corrected
+   to "6 PASS, 2 INFO" everywhere by Execution 8. The suite is GREEN in the
+   honest sense: every enforced assertion passes and the exit code is 0.
+2. **Item 8 — roadmap claims verified.** The statement "No roadmap claim was
+   invalidated by this execution" was incomplete.
+   `docs/ROADMAP-RECONCILED.md` RD.1 said "No device test has been run for v12
+   (crashed)" — inaccurate: v12 was device-run and produced the first real
+   crash stack (the confirmed `bo3` `VerifyError`, 2026-11-16). RD.1 is
+   corrected by Execution 8 (Workstream A2): v12 device-crashed with a
+   confirmed stack; v13's conviction rests on static evidence only; v14
+   runtime verification remains pending; v10 remains the historical
+   device-proven baseline.
+3. **Item 7 — build verdict unchanged.** The Workstream D authentication
+   verdict (settings plugin unresolvable without a `read:packages`
+   credential) still stands; Execution 8 additionally documents and
+   investigates the repository's own sanctioned alternative — the
+   `mavenLocal()` route spelled out in `settings.gradle.kts` — without
+   changing any production dependency coordinate.
+4. **Item 10 — read-back hashes verified.** The read-back SHA-256 values
+   quoted in item 10 (checklist `3bb82c95…`, PATCH-NOTES `88d147ac…`,
+   report `8878f23c…`, PR #5 test files `a038d905…`/`4bf7d3cb…`/
+   `2ee89cc3…`) were independently re-verified against the committed
+   objects by Execution 8 and all match. No correction needed.

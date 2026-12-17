@@ -44,8 +44,11 @@ different artifacts and must not be confused:
 **The features in Track B's custom APKs (first-run onboarding skip, ad-block
 defaults, VPN Pro removal, Rewards/eSIM menu removal, icon/wallpaper unlock,
 splash removal, etc.) are NOT in Track A's Morphe bundle.** The Morphe
-bundle's feature set is exactly the 10 patches in the "Patches" table below
-and in `patches-list.json`. A `docs/v1.3.2-ROADMAP.md` wishlist describes
+bundle's feature set is exactly the 10 patches listed in
+[`patches-list.json`](patches-list.json): the 9 feature patches in the
+"Patches" table below plus *Startup diagnostics*, which is documented in its
+own section below ("If a patched build crashes on launch"). A
+`docs/v1.3.2-ROADMAP.md` wishlist describes
 Track-B features that were planned for the Morphe bundle but were built in
 Track B instead; see [`docs/ROADMAP-RECONCILED.md`](docs/ROADMAP-RECONCILED.md)
 for the full status of every roadmap item.
