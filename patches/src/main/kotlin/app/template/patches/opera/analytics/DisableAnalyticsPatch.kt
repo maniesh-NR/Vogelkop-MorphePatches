@@ -13,6 +13,7 @@ import app.template.patches.opera.OPERA_BETA_COMPATIBILITY
 import app.template.patches.opera.OPERA_COMPATIBILITY
 import app.template.patches.opera.OPERA_DIRECT_COMPATIBILITY
 import app.template.patches.opera.OPERA_GX_COMPATIBILITY
+import app.template.patches.opera.OPERA_GX_DIRECT_COMPATIBILITY
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -85,6 +86,7 @@ val operaDisableAnalyticsPatch = patch(
         OPERA_DIRECT_COMPATIBILITY,
         OPERA_BETA_COMPATIBILITY,
         OPERA_GX_COMPATIBILITY,
+        OPERA_GX_DIRECT_COMPATIBILITY,
     )
 
     execute {

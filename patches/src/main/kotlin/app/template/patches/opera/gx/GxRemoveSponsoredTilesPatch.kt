@@ -3,6 +3,7 @@ package app.template.patches.opera.gx
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.opera.OPERA_GX_COMPATIBILITY
+import app.template.patches.opera.OPERA_GX_DIRECT_COMPATIBILITY
 
 /**
  * Opera GX (the WebView-based 3.x app, package com.opera.gx) pre-seeds its start
@@ -30,7 +31,7 @@ val gxRemoveSponsoredTilesPatch = resourcePatch(
         "page, keeping the organic default tiles.",
     default = true,
 ) {
-    compatibleWith(OPERA_GX_COMPATIBILITY)
+    compatibleWith(OPERA_GX_COMPATIBILITY, OPERA_GX_DIRECT_COMPATIBILITY)
 
     execute {
         val topSitesDirectory = get("assets/preloadedTopSites")
