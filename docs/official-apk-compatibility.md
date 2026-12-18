@@ -103,3 +103,19 @@ all Gradle tasks exited successfully; follow-up driver cleanup handles this
 expected interrupt and joins the sampler. The artifact inputs and the test
 outputs were independently inspected. None of these apply tests constitutes
 Android device/runtime verification or changes the release-level status.
+
+## Extended apply verification
+
+Candidate `497df698eb87f06f5ba6544a369229236fdd4705`, private Actions run `50397912856`: full build and patch-list generation PASS; all six actual isolated/combination apply tests PASS. Normal sampler shutdown was clean.
+
+| Test | Result |
+|---|---|
+| Stable ad modules | APPLY_PASS |
+| Stable sponsored Speed Dial | APPLY_PASS; patch reports 3 SQL queries neutralized |
+| Stable Acceptable Ads lists | APPLY_PASS; two pure allow-list candidates removed |
+| Stable analytics | APPLY_PASS; patch reports 50 endpoint constants and one field neutralized |
+| GX analytics | APPLY_PASS; patch reports 12 endpoint constants neutralized |
+| GX permissions + sponsored tiles | APPLY_PASS; 4 manifest entries removed, 77 sponsored tile entries removed, 38 retained |
+| GX stock/combined startup/relaunch | BLOCKED: runner lacks accessible hardware acceleration (`/dev/kvm`) |
+
+Bytecode apply results and patch-reported modification counts are not proof of runtime behavior or exhaustive instruction-level safety. The output APK string pools can retain unused original constants; do not treat a marker's presence/absence as verification of its call site. All runtime and feature acceptance gates remain pending. The evidence and compiled candidate are preserved as private Actions artifact `opera-experimental-validation-50397912856` (14-day retention). No public release or merge.
