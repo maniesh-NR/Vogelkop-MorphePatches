@@ -80,3 +80,26 @@ The scanner is read-only and does not export DEX bytes.
 6. Do not publish, enable additional defaults, or promote experimental
    compatibility until the applicable gates pass. If a new APK is acquired,
    record its provenance and check its own signatures/hashes before use.
+
+## Verified execution results
+
+Candidate source tested: `e5fa3935c4dafafe30912634af13519eaf323ba8`. The private GitHub Actions job
+`50396944718` completed successfully. Production Kotlin DOM transform tests
+passed for all four package identities and rejected an unknown package without
+mutation; prior Python/JVM model tests also passed. Full `:patches:build`,
+`:patches:generatePatchesList`, and `git diff --check` passed. The earlier
+package-authentication blocker did not recur with the runner's scoped token.
+
+| Real APK test | Result |
+|---|---|
+| Stable manifest-only apply | PASS; 4 target permissions removed; all unrelated permissions preserved |
+| Mini manifest-only apply | PASS; 5 ad-only permissions removed; all unrelated permissions preserved |
+| GX manifest-only apply | PASS; 4 target permissions removed; all unrelated permissions preserved |
+| GX sponsored-tile apply | PASS; 24 JSON files retained, 77 candidates removed, 38 entries retained, no resource parse errors |
+| Beta | BLOCKED on acquiring a current Play APK/split set; owner has approved official Google Play distribution |
+
+The sampler emitted an InterruptedException on normal termination, although
+all Gradle tasks exited successfully; follow-up driver cleanup handles this
+expected interrupt and joins the sampler. The artifact inputs and the test
+outputs were independently inspected. None of these apply tests constitutes
+Android device/runtime verification or changes the release-level status.

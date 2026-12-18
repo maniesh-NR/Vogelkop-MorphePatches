@@ -47,7 +47,11 @@ fun main() {
                     ?.split(Regex("\\s+"))?.getOrNull(1)?.toLong() ?: 0L
                 if (rss > peakRssKb) peakRssKb = rss
             }
-            Thread.sleep(25)
+            try {
+                Thread.sleep(25)
+            } catch (_: InterruptedException) {
+                break
+            }
         }
     }
 
@@ -106,6 +110,7 @@ fun main() {
         logger.info("All selected patches succeeded (apply only; not runtime verification).")
     } finally {
         sampler.interrupt()
+        sampler.join()
         val elapsed = System.currentTimeMillis() - started
         logger.info("Elapsed: ${elapsed} ms   Peak RSS: ${peakRssKb / 1024} MB")
         stage.deleteRecursively()
