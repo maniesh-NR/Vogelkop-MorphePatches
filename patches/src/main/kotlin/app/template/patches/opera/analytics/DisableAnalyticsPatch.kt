@@ -14,6 +14,7 @@ import app.template.patches.opera.OPERA_COMPATIBILITY
 import app.template.patches.opera.OPERA_DIRECT_COMPATIBILITY
 import app.template.patches.opera.OPERA_GX_COMPATIBILITY
 import app.template.patches.opera.OPERA_GX_DIRECT_COMPATIBILITY
+import app.template.patches.opera.OPERA_MINI_DIRECT_COMPATIBILITY
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31c
@@ -30,13 +31,19 @@ import app.morphe.patcher.util.proxy.mutableTypes.encodedValue.MutableStringEnco
  * Dynamically built URLs and separate feature APKs require separate checks.
  */
 @Suppress("unused")
-val operaDisableAnalyticsPatch = patch(
-    name = "Disable analytics & tracking",
-    description = "Redirects recognized ad and analytics endpoint constants to an invalid host. " +
+val operaDisableAnalyticsPatch = analyticsPatch(mini = false)
+
+@Suppress("unused")
+val miniMeasurementPatch = analyticsPatch(mini = true)
+
+private fun analyticsPatch(mini: Boolean) = patch(
+    name = if (mini) "Limit Mini measurement endpoints" else "Disable analytics & tracking",
+    description = if (mini) "Redirects literal Google Analytics and Firebase measurement addresses. " +
+        "Leaves Opera data savings, carrier and store endpoints alone." else "Redirects recognized ad and analytics endpoint constants to an invalid host. " +
         "Preserves unrelated URLs and cookie cleanup directives.",
-    default = true,
+    default = !mini,
 ) {
-    compatibleWith(
+    if (mini) compatibleWith(OPERA_MINI_DIRECT_COMPATIBILITY) else compatibleWith(
         OPERA_COMPATIBILITY,
         OPERA_DIRECT_COMPATIBILITY,
         OPERA_BETA_COMPATIBILITY,
@@ -45,7 +52,7 @@ val operaDisableAnalyticsPatch = patch(
     )
 
     execute {
-        val trackerEndpoints = listOf(
+        val trackerEndpoints = if (mini) listOf("app-measurement.com", "google-analytics.com") else listOf(
             // Firebase Analytics collector (present: stable, beta, GX)
             "app-measurement.com",
             // Google Ads / Doubleclick / IMA (present: stable, beta, GX)
