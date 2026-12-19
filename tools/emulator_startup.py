@@ -24,9 +24,14 @@ def run(serial, package, version, seconds=35):
     for attempt in range(2):
         adb("am", "force-stop", package)
         result = adb("am", "start", "-W", "-a", "android.intent.action.MAIN",
-                     "-c", "android.intent.category.LAUNCHER", "-p", package)
+                     "-c", "android.intent.category.LAUNCHER", "-p", package, optional=True)
+        print(result, flush=True)
         if "Status: ok" not in result:
-            raise RuntimeError("Launch failed")
+            if "Status: timeout" in result:
+                raise RuntimeError("Timed out opening the main activity")
+            # Resolve launcher aliases through Android's launcher event path.
+            print(adb("monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1"))
+            time.sleep(3)
         pid = adb("pidof", package)
         if not pid:
             raise RuntimeError("Missing main process")
@@ -35,8 +40,9 @@ def run(serial, package, version, seconds=35):
             if adb("pidof", package, optional=True) != pid:
                 raise RuntimeError("Exited or restarted during startup")
         activity = adb("dumpsys", "activity", "activities")
-        if not any(("mResumedActivity" in line or "topResumedActivity" in line)
+        if not any(("mResumedActivity" in line or "topResumedActivity" in line or "ResumedActivity:" in line)
                    and package + "/" in line for line in activity.splitlines()):
+            print([line for line in activity.splitlines() if "Resumed" in line][:8])
             raise RuntimeError("Expected activity is not foreground, inspect emulator")
         print("PASS startup only", attempt + 1, pid)
 
