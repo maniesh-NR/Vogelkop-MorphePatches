@@ -64,6 +64,9 @@ tasks {
         if (project.hasProperty("testPackage")) {
             systemProperty("testPackage", project.property("testPackage") as String)
         }
+        if (project.hasProperty("testPatchNames")) {
+            systemProperty("testPatchNames", project.property("testPatchNames") as String)
+        }
         jvmArgs("-Xmx2g")
     }
 }

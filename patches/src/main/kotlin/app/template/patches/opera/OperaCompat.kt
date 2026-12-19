@@ -7,8 +7,7 @@ import app.morphe.patcher.patch.Compatibility
 /**
  * Compatibility targets for the Opera browser family.
  *
- * One [Compatibility] is declared per distribution file type, matching how the
- * builds are listed on APKMirror / Uptodown:
+ * One [Compatibility] is declared per distribution file type:
  *
  *  - `APKM`: Google Play split bundles of Opera / Opera Beta / Opera GX. Play
  *    builds download the Chromium core at first run; all patched code (ad
@@ -21,10 +20,9 @@ import app.morphe.patcher.patch.Compatibility
  * Opera GX 3.x is a standalone WebView-based app, not a Chromium build, and has
  * its own ad-blocker configuration (see `gx/GxRemoveSponsoredTilesPatch.kt`).
  *
- * No version codes are declared: there is exactly one release per version per
- * file type, and the patches themselves fail loudly if their targets are
- * missing. The `version = null` experimental target lets users try newer
- * versions (the string fingerprints used by the patches are version-robust).
+ * Direct-download snapshot targets are kept separate from Play split targets.
+ * Experimental targets indicate static reconnaissance only, not patch-apply
+ * success or device validation. Do not promote them without both.
  */
 private val OPERA_TARGETS = listOf(
     // Version confirmed working (recon + string verification in evidence/ANALYSIS.md).
@@ -33,8 +31,17 @@ private val OPERA_TARGETS = listOf(
     AppTarget(version = null, isExperimental = true),
 )
 
+private val OPERA_DIRECT_TARGETS = listOf(
+    AppTarget(version = "103.3.5234.91185"),
+    // Official arm64 APK, build 1910508408; static reconnaissance only.
+    AppTarget(version = "105.1.5290.92006", isExperimental = true),
+    AppTarget(version = null, isExperimental = true),
+)
+
 private val OPERA_BETA_TARGETS = listOf(
     AppTarget(version = "104.0.5262.91143"),
+    // User-provided APKM. The pangle_ads split also declares AD_ID.
+    AppTarget(version = "105.1.5290.91889", isExperimental = true),
     AppTarget(version = null, isExperimental = true),
 )
 
@@ -58,7 +65,7 @@ val OPERA_DIRECT_COMPATIBILITY = Compatibility(
     packageName = "com.opera.browser",
     apkFileType = ApkFileType.APK,
     appIconColor = 0xFF1B36,
-    targets = OPERA_TARGETS,
+    targets = OPERA_DIRECT_TARGETS,
 )
 
 /** Opera Browser Beta — Play split bundle (.apkm on APKMirror). */
@@ -77,4 +84,22 @@ val OPERA_GX_COMPATIBILITY = Compatibility(
     apkFileType = ApkFileType.APKM,
     appIconColor = 0xF81C4C,
     targets = OPERA_GX_TARGETS,
+)
+
+/** Opera GX — official standalone APK, statically inspected only. */
+val OPERA_GX_DIRECT_COMPATIBILITY = Compatibility(
+    name = "Opera GX",
+    packageName = "com.opera.gx",
+    apkFileType = ApkFileType.APK,
+    appIconColor = 0xF81C4C,
+    targets = listOf(AppTarget(version = "3.3.19", isExperimental = true)),
+)
+
+/** Opera Mini — official standalone ARMv7 APK; manifest-only pilot. */
+val OPERA_MINI_DIRECT_COMPATIBILITY = Compatibility(
+    name = "Opera Mini",
+    packageName = "com.opera.mini.native",
+    apkFileType = ApkFileType.APK,
+    appIconColor = 0xFF1B36,
+    targets = listOf(AppTarget(version = "99.8.2254.3041", isExperimental = true)),
 )
