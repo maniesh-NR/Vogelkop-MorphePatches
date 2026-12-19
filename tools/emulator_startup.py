@@ -7,6 +7,14 @@ import time
 PACKAGES = ("com.opera.browser", "com.opera.browser.beta", "com.opera.mini.native", "com.opera.gx")
 
 
+def check_window(xml):
+    # Foreground status alone accepts a modal over an unusable launch screen.
+    if "<hierarchy" not in xml:
+        raise RuntimeError("No UI hierarchy. Review the launch screenshot")
+    if "but detected hardware is" in xml.lower():
+        raise RuntimeError("Incompatible CPU architecture reported by Opera")
+
+
 def run(serial, package, version, seconds=35):
     if not re.fullmatch(r"emulator-[0-9]+", serial) or package not in PACKAGES:
         raise ValueError("Select an emulator and a supported package")
@@ -44,7 +52,13 @@ def run(serial, package, version, seconds=35):
                    and package + "/" in line for line in activity.splitlines()):
             print([line for line in activity.splitlines() if "Resumed" in line][:8])
             raise RuntimeError("Expected activity is not foreground, inspect emulator")
-        print("PASS startup only", attempt + 1, pid)
+        ui = f"/data/local/tmp/opera-check-{pid}.xml"
+        try:
+            adb("uiautomator", "dump", ui)
+            check_window(adb("cat", ui))
+        finally:
+            adb("rm", "-f", ui, optional=True)
+        print("PASS foreground process only. Review screenshot", attempt + 1, pid)
 
 
 if __name__ == "__main__":

@@ -155,3 +155,46 @@ Use a compatible image with ARMv7 support for this input. The smoke test
 force-stops only the selected app twice and checks process continuity and
 foreground activity. Repeat on separate stock and patched snapshots. Inspect
 logcat, verify navigation, and compare visible features separately.
+
+## Android emulator comparison, 19 December 2026
+
+Source e6a8ee6e36076b44c60cb0b88fbd2ebb0a9ddb89, private run 50439390214.
+Both jobs built the bundle and regenerated metadata. Twelve Morphe applications
+and seven exact permission comparisons passed per job. The additional Beta
+feature transform is a separate tool, not a Morphe standalone application.
+The emulator matrix was **not** fully green. The API 30 job exited successfully
+but its Beta screenshots invalidate the process-only smoke test.
+
+| Input | Stock and test build comparison | Remaining evidence needed |
+|---|---|---|
+| Stable 105.1.5290.92006 | Both crashed on API 31 and 35 x86_64. API 35 showed SIGSEGV on OperaAsync #1 at the same relative PC 0x6155d34, followed by libndk_translation.so. | Native ARM64 stock baseline, then repeat the same five-patch build. This does not diagnose issue 4. |
+| Beta 105.1.5290.91889 | Both reached the ARM vs x86 blocker on API 30. Two foreground checks passed despite the modal. | ARMv7-capable Android with native execution. Verify navigation and settings after startup. |
+| Mini 99.8.2254.3041 | Stock and permission-only builds reached the consent screen twice on API 30. | Data savings, page loads, downloads and consent choices. |
+| GX 3.3.19 | Stock and combined privacy, tiles and analytics builds reached welcome twice on API 30 and 35. | After onboarding, check visible tiles, browsing, relaunch and preference retention. |
+
+No terms accepted or optional data sharing enabled during the tests. Launch checks
+used two 35-second observation periods. The later host-tested English CPU-dialog
+guard needs a live rerun. Continue visual review for other languages and dialogs.
+
+### Split processing
+
+Use `python3 tools/beta_feature.py split_pangle_ads.apk feature-test.apk` on the
+exact original split. Morphe reports a missing application package when that
+feature is passed alone. The helper pins the input digest, removes the single
+AD_ID declaration and verifies every other member. It outputs an unsigned
+intermediate. Align and sign all selected splits with the same disposable test
+key. This trial installed the base, English and xxhdpi splits, Pangle and its
+English split. It did not rebuild the entire 47-member distribution. Never
+publish the original files or test keys with patch sources.
+
+### Candidate follow-ups
+
+- Stable: check whether list refresh restores allow rules, then isolate promo
+  cards without disabling the news feed.
+- Beta: inspect Pangle-specific analytics separately and test opt-in defaults
+  for trending searches, Rewards and eSIM notifications. Preference names in
+  the DEX do not establish their behavior.
+- Mini: distinguish optional ad measurement from data-saving requests before
+  considering a network patch. Preserve carrier and store features.
+- GX: verify whether remote tile refresh restores sponsored tiles. Test list
+  selection persistence independently of the preloaded tile files.
