@@ -42,18 +42,21 @@ public class QuietOutputCheck {
     }
 
     public static void main(String[] args) throws Exception {
-        if (args.length < 2 || args.length > 3) throw new IllegalArgumentException("ORIGINAL OUTPUT [quiet|promo|both]");
+        if (args.length < 2 || args.length > 3) throw new IllegalArgumentException("ORIGINAL OUTPUT [quiet|promo|both|privacy|all]");
         String mode = args.length == 3 ? args[2] : "quiet";
-        if (!Set.of("quiet", "promo", "both").contains(mode)) throw new IllegalArgumentException(mode);
+        if (!Set.of("quiet", "promo", "both", "privacy", "all").contains(mode)) throw new IllegalArgumentException(mode);
         Set<String> expected = new TreeSet<>();
-        if (!mode.equals("promo")) expected.addAll(TARGETS);
-        if (!mode.equals("quiet")) expected.addAll(Set.of(
+        if (Set.of("quiet", "both", "all").contains(mode)) expected.addAll(TARGETS);
+        if (Set.of("promo", "both", "all").contains(mode)) expected.addAll(Set.of(
             "vpn_pro_in_app_notification",
             "wallpaper_in_app_notification",
             "feedback_in_app_notification",
             "product_and_service_in_app_notification",
             "feature_tips_notification",
             "enable_product_suggestion"));
+        if (mode.equals("privacy") || mode.equals("all")) expected.addAll(Set.of(
+            "ga_usage_statistics", "enable_suggestion_provider_clipboard",
+            "enable_suggestion_provider_recommendations", "enable_suggested_speed_dials"));
         var original = read(args[0]);
         var patched = read(args[1]);
         for (String key : expected) {

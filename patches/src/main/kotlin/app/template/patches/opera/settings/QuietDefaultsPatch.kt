@@ -56,6 +56,19 @@ val operaPromotionalDefaultsPatch = defaultsPatch(
     ),
 )
 
+@Suppress("unused")
+val operaPrivacyDefaultsPatch = defaultsPatch(
+    name = "Private usage and suggestion defaults",
+    description = "Defaults usage statistics, clipboard suggestions, search recommendations " +
+        "and suggested Speed Dials to off. Does not change saved preferences or consent.",
+    keys = setOf(
+        "ga_usage_statistics",
+        "enable_suggestion_provider_clipboard",
+        "enable_suggestion_provider_recommendations",
+        "enable_suggested_speed_dials",
+    ),
+)
+
 private fun defaultsPatch(name: String, description: String, keys: Set<String>) = patch(
     name = name,
     description = description,
