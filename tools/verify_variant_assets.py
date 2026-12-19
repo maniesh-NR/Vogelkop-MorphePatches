@@ -32,7 +32,7 @@ def compare(original, output, variant):
         for key, items in before.items():
             wanted = [it for it in items if "realUrl" not in it and
                       not it["url"].startswith("https://operagx.gg/") and
-                      not re.search(r"[?&]tag=operagx", it["url"])]
+                      not re.search(r"[?&]tag=operagx", it["url"].partition("#")[0])]
             if after[key] != wanted:
                 raise ValueError(f"Incorrect tiles or order in {key}")
             count += len(items) - len(wanted)
