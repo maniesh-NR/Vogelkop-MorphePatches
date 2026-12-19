@@ -42,13 +42,25 @@ public class QuietOutputCheck {
     }
 
     public static void main(String[] args) throws Exception {
+        if (args.length < 2 || args.length > 3) throw new IllegalArgumentException("ORIGINAL OUTPUT [quiet|promo|both]");
+        String mode = args.length == 3 ? args[2] : "quiet";
+        if (!Set.of("quiet", "promo", "both").contains(mode)) throw new IllegalArgumentException(mode);
+        Set<String> expected = new TreeSet<>();
+        if (!mode.equals("promo")) expected.addAll(TARGETS);
+        if (!mode.equals("quiet")) expected.addAll(Set.of(
+            "vpn_pro_in_app_notification",
+            "wallpaper_in_app_notification",
+            "feedback_in_app_notification",
+            "product_and_service_in_app_notification",
+            "feature_tips_notification",
+            "enable_product_suggestion"));
         var original = read(args[0]);
         var patched = read(args[1]);
-        for (String key : TARGETS) {
+        for (String key : expected) {
             if (!List.of(1).equals(original.remove(key)) || !List.of(0).equals(patched.remove(key)))
                 throw new IllegalStateException("Expected just one 1 to 0 change for " + key);
         }
         if (!original.equals(patched) || original.isEmpty()) throw new IllegalStateException("Other defaults changed or missing");
-        System.out.println("DEX READBACK PASS: 3 switched off, " + original.size() + " other adjacent putInt keys matched");
+        System.out.println("DEX READBACK PASS: " + expected.size() + " switched off, " + original.size() + " other adjacent putInt keys matched");
     }
 }

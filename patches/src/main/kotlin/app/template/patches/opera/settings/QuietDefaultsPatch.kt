@@ -14,8 +14,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
-private val keys = setOf("enable_trending_searches", "rewards_notifications", "esim_notifications")
-
 // Use an existing literal register. Reject ambiguous layouts instead of
 // allocating a scratch register or shifting the constructor's parameters.
 private fun literalAt(code: List<Instruction>, end: Int, reg: Int, value: Int): Boolean {
@@ -38,9 +36,29 @@ private fun literalAt(code: List<Instruction>, end: Int, reg: Int, value: Int): 
 }
 
 @Suppress("unused")
-val operaQuietDefaultsPatch = patch(
+val operaQuietDefaultsPatch = defaultsPatch(
     name = "Quiet suggestions and notification defaults",
-    description = "Defaults trending searches, Rewards alerts and eSIM alerts to off. Leaves saved choices untouched.",
+    description = "Defaults trending searches, Rewards alerts and eSIM alerts to off. Does not edit saved preferences.",
+    keys = setOf("enable_trending_searches", "rewards_notifications", "esim_notifications"),
+)
+
+@Suppress("unused")
+val operaPromotionalDefaultsPatch = defaultsPatch(
+    name = "Quiet promotional defaults",
+    description = "Defaults in-app offers, wallpaper prompts, feedback requests, feature tips and product suggestions to off.",
+    keys = setOf(
+        "vpn_pro_in_app_notification",
+        "wallpaper_in_app_notification",
+        "feedback_in_app_notification",
+        "product_and_service_in_app_notification",
+        "feature_tips_notification",
+        "enable_product_suggestion",
+    ),
+)
+
+private fun defaultsPatch(name: String, description: String, keys: Set<String>) = patch(
+    name = name,
+    description = description,
     default = false,
 ) {
     compatibleWith(OPERA_DIRECT_COMPATIBILITY, OPERA_BETA_COMPATIBILITY)
