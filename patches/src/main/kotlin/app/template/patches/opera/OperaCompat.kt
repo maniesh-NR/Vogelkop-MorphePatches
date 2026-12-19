@@ -40,6 +40,8 @@ private val OPERA_DIRECT_TARGETS = listOf(
 
 private val OPERA_BETA_TARGETS = listOf(
     AppTarget(version = "104.0.5262.91143"),
+    // User-provided APKM. The pangle_ads split also declares AD_ID.
+    AppTarget(version = "105.1.5290.91889", isExperimental = true),
     AppTarget(version = null, isExperimental = true),
 )
 

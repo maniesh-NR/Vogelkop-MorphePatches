@@ -7,7 +7,7 @@ parent-correct manifest removal fix. No existing PR is merged. No bundle or
 modified APK is released. Original APKs and full evidence are stored in the
 owner's **private** test-input repository, not in this public source repository.
 
-Downloaded via the direct APK links on [opera.com/download](https://www.opera.com/download).
+Stable, Mini and GX were downloaded via the direct APK links on [opera.com/download](https://www.opera.com/download).
 Package/version metadata was read using Android SDK aapt; APK signatures were
 verified by apksigner; uploaded bytes were independently retrieved and checked
 against the original SHA-256 sums. These versions are the current official direct
@@ -19,7 +19,7 @@ have identical versions.
 | Stable | 105.1.5290.92006 / 1910508408 | arm64-v8a | 31 | `38188323e0988d9a683eb1d88e5b67353513dfeaf98f3285c1021d70d7d89369` |
 | Mini | 99.8.2254.3041 / 1000360929 | armeabi-v7a | 23 | `e901f7da2cc293a00e001124e616755ddab4d0ada45eb82d99c5701448b869e0` |
 | GX | 3.3.19 / 200 | arm64-v8a, armeabi-v7a, x86, x86_64 | 30 | `5281ce9ce695e1ae35faaf71e6e5db7d4eb2590c45dc52aa04a39c61c7b8abff` |
-| Beta | Not acquired | — | — | — |
+| Beta (user-supplied APKMirror APKM) | 105.1.5290.91889 / 1910506306 | ARMv7 libraries, ARM64 placeholders | 29 per archive metadata | `139b3e522e76c5a78b7e125fa1206523bd2fbd8ad17100c799b08ed6dfb6bbb4` |
 
 The [official Beta archive](https://get.opera.com/ftp/pub/opera/android/beta/)
 contains historical files through 2021; Opera currently directs Android Beta
@@ -52,8 +52,7 @@ The scanner is read-only and does not export DEX bytes.
   The existing `android.adservices.AD_SERVICES_CONFIG` property transform
   remains conditional and is distinct from that permission. No stable/GX
   bytecode/asset assumptions are applied to Mini.
-- Beta: existing compatibility and corrected manifest algorithm retained;
-  no latest-version declaration without a verified input.
+- Beta: experimental split target. See the Beta checks below.
 - Extracted the actual production DOM transform into `ManifestTrackingPolicy.kt`
   so its Kotlin logic can be tested against a JVM DOM independently of Morphe.
 - The development driver now requires an explicit package and exact patch names
@@ -96,7 +95,7 @@ package-authentication blocker did not recur with the runner's scoped token.
 | Mini manifest-only apply | PASS; 5 ad-only permissions removed; all unrelated permissions preserved |
 | GX manifest-only apply | PASS; 4 target permissions removed; all unrelated permissions preserved |
 | GX sponsored-tile apply | PASS; 24 JSON files retained, 77 candidates removed, 38 entries retained, no resource parse errors |
-| Beta | BLOCKED on acquiring a current Play APK/split set; owner has approved official Google Play distribution |
+| Beta | User-supplied split set verified separately. Morphe application pending. |
 
 The sampler emitted an InterruptedException on normal termination, although
 all Gradle tasks exited successfully; follow-up driver cleanup handles this
@@ -119,3 +118,40 @@ Candidate `497df698eb87f06f5ba6544a369229236fdd4705`, private Actions run `50397
 | GX stock/combined startup/relaunch | BLOCKED: runner lacks accessible hardware acceleration (`/dev/kvm`) |
 
 Bytecode apply results and patch-reported modification counts are not proof of runtime behavior or exhaustive instruction-level safety. The output APK string pools can retain unused original constants; do not treat a marker's presence/absence as verification of its call site. All runtime and feature acceptance gates remain pending. The evidence and compiled candidate are preserved as private Actions artifact `opera-experimental-validation-50397912856` (14-day retention). No public release or merge.
+
+## Beta checks for build 1910506306
+
+The user supplied a mirror archive. All 47 inner APKs verified at API 29+
+with Google apksig 8.6.0 and matched the certificate in evidence/ANALYSIS.md.
+The base has seven DEX files, one string-pool hit per SQL and module target,
+and two candidate allow lists among 12 ad-block assets. The Pangle feature
+adds another DEX. Running the shared production policy on a projection of each
+binary manifest removed four permissions on the base and AD_ID on Pangle.
+These are in-memory tests. Applying the resource patch to the base alone
+cannot demonstrate that the entire output is free of AD_ID.
+
+Run from the repository root with Kotlin 2.1.21 and APKSIG set to the absolute
+path of Google's com.android.tools.build:apksig:8.6.0 jar. STOCK and OUTPUT
+are separate directories with the corresponding 47 signed files, named as
+in the original APKM. The check is specific to this layout.
+
+```sh
+root=patches/src/main/kotlin/app/template/patches/opera
+kotlinc -cp "$APKSIG" "$root/manifest/ManifestTrackingPolicy.kt" "$root/ads/MatchCounts.kt" tools/BetaSplitCheck.kt tools/ManifestTrackingPolicyTest.kt tools/MatchCountsTest.kt -d checks.jar
+kotlin -cp checks.jar app.template.patches.opera.ads.MatchCountsTestKt
+kotlin -cp checks.jar app.template.patches.opera.manifest.ManifestTrackingPolicyTestKt
+kotlin -cp "checks.jar:$APKSIG" app.template.patches.opera.manifest.BetaSplitCheckKt "$STOCK"
+kotlin -cp "checks.jar:$APKSIG" app.template.patches.opera.manifest.BetaSplitCheckKt "$OUTPUT" --patched
+```
+
+The patched check requires consistent signing across splits and no residual
+policy targets. Separately compare unrelated permissions against stock.
+Only a negative control has run for patched mode, rejecting unmodified stock.
+No patched output, runtime, or support claim follows from an input scan.
+
+For an already installed test build on an unlocked, disposable emulator run
+`python3 tools/emulator_startup.py emulator-5554 com.opera.browser.beta 105.1.5290.91889`.
+Use a compatible image with ARMv7 support for this input. The smoke test
+force-stops only the selected app twice and checks process continuity and
+foreground activity. Repeat on separate stock and patched snapshots. Inspect
+logcat, verify navigation, and compare visible features separately.
