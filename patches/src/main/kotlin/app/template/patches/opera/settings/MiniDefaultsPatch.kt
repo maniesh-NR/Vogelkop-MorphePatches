@@ -72,8 +72,9 @@ val miniPrivateDefaults = patch(
                     if (on) 8 else 3, 0, 0, call.reference))
             }
             if (seen != keys) reject()
-            // v0 holds SharedPreferences. v2 and v3 are uninitialized here.
-            // Seed only absent preferences, before the migration and onboarding code.
+            // v0 holds SharedPreferences. v2 through v4 are uninitialized here.
+            // Preserve existing integers and use zero for missing values. Keep this
+            // sequence branch-free so imported labels cannot target the original constructor.
             val prefIndex = code.indexOfFirst {
                 it.opcode == Opcode.IPUT_OBJECT && ((it as ReferenceInstruction).reference as? FieldReference)?.type ==
                     "Landroid/content/SharedPreferences;"
@@ -86,19 +87,16 @@ val miniPrivateDefaults = patch(
                 "personalized_news_feed",
                 "personalized_ads",
                 "user_profiling")
-            m.addInstructions(prefIndex+1, choices.mapIndexed { index, key ->
+            m.addInstructions(prefIndex+1, choices.map { key ->
                 """
                 const-string v2, "$key"
-                invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+                const/4 v3, 0x0
+                invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
                 move-result v3
-                if-nez v3, :preserve$index
                 invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences${'$'}Editor;
                 move-result-object v4
-                const/4 v3, 0x0
                 invoke-interface {v4, v2, v3}, Landroid/content/SharedPreferences${'$'}Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences${'$'}Editor;
                 invoke-interface {v4}, Landroid/content/SharedPreferences${'$'}Editor;->apply()V
-                :preserve$index
-                nop
                 """.trimIndent()
             }.joinToString("\n"))
             settings = true
