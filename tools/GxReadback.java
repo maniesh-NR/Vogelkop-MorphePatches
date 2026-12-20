@@ -40,7 +40,9 @@ class GxReadback {
         if (before.size()<3 || !Objects.equals(before.get("show_top_sites"), 1) ||
             !Objects.equals(before.replace("ad_blocking", 1), 0) ||
             !Objects.equals(before.replace("promotional_notification", 0), 1) ||
+            !Objects.equals(before.replace("extended_statistics", 0), 1) ||
+            !Objects.equals(before.replace("show_trending", 0), 1) ||
             !before.equals(after)) throw new IllegalStateException("GX preference mismatch: "+before.size()+" / "+after.size());
-        System.out.println("PASS GX ad blocking on, promotions off, "+(before.size()-2)+" other defaults preserved");
+        System.out.println("PASS GX ad blocking on, promotions, statistics and trending off, "+(before.size()-4)+" other defaults preserved");
     }
 }

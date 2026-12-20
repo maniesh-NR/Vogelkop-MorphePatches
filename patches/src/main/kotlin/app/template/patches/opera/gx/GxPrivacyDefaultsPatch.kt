@@ -16,12 +16,17 @@ import com.android.tools.smali.dexlib2.iface.reference.*
 @Suppress("unused")
 val gxPrivacyDefaultsPatch = patch(
     name = "GX ad blocking and promotion defaults",
-    description = "Defaults ad blocking to on and promotional notifications to off in GX 3.3.19.",
+    description = "Enables ad blocking by default. Disables promotional notifications, trending and extended statistics by default in GX 3.3.19.",
     default = false,
 ) {
     compatibleWith(OPERA_GX_DIRECT_COMPATIBILITY)
     execute {
-        val targets = mapOf("Lxf8;" to ("ad_blocking" to 0), "Ljh8;" to ("promotional_notification" to 1))
+        val targets = mapOf(
+            "Lxf8;" to ("ad_blocking" to 0),
+            "Ljh8;" to ("promotional_notification" to 1),
+            "Lpg8;" to ("extended_statistics" to 1),
+            "Lqh8;" to ("show_trending" to 1),
+        )
         val seen = mutableSetOf<String>()
         classDefForEach { cls ->
             val (key, old) = targets[cls.type] ?: return@classDefForEach
