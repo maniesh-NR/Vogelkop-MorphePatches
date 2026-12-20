@@ -58,7 +58,7 @@ signed APK's own dexes; "Runtime" = needs a device.
 | Data collection | PD.2, PD.10 | `SettingsManager.smali`, `sb6.smali` | usage reports OFF; data-collection toggles grayed out | PASS | **PENDING** |
 | Speed dial | PN.1 | `y2g.smali` | partner speed-dial component never applied (`d([B)V → return-void`) | PASS | **PENDING** — speed dial starts empty |
 | Wallpapers/icons (gate) | PA.1 | `k15.smali` | entitlement gate → true (see above) | PASS | **PENDING** |
-| **Disabled (v12 crash)** | AB.1–AB.4 | `f9`, `cv2`, `lj3.smali` | maintainer-direct blocklist updates DISABLED (broke k9d content-hash invariant); f9/cv2/lj3 stock | PASS (byte-proven stock) | N/A — not in the build |
+| **Disabled (updater integrity)** | AB.1–AB.4 | `f9`, `cv2`, `lj3.smali` | maintainer-direct blocklist updates DISABLED by the v13 revert — an updater-**integrity** defect (breaks the `k9d` content-hash pairing invariant), **not** the cause of the v12 startup crash (that was the `bo3` VerifyError; see `moe/2026-11-16-v14-logcat/ROOT-CAUSE-ADJUDICATION.md`); f9/cv2/lj3 stock | PASS (byte-proven stock) | N/A — not in the build |
 
 **Patch interactions to test explicitly on device:**
 
@@ -114,32 +114,80 @@ device holding real user data.
 # emulator attached with USB debugging enabled; a POSIX shell for the
 # background-job syntax below. Tested shell syntax assumes bash.
 
-# 0. Pre-flight
-adb devices
-adb shell getprop ro.build.version.sdk                    # expect >= 29
-adb shell dumpsys package com.opera.browser.beta | grep -E "versionName|lastUpdateTime"
+# RUN-TAG + EVIDENCE RULES (apply to every run):
+#   * One RUN = one (install profile, launch sequence) execution. Give every
+#     run a unique tag — RUN="<profile><n>" (U1, U2, C1, F1, ...) — and name
+#     every file this procedure writes "v14-$RUN-<what>.log" so runs can
+#     never overwrite each other's evidence.
+#   * NEVER clear a log buffer (`adb logcat -c`) until the PREVIOUS run's
+#     logs have been saved (copied off-device or renamed into the tagged
+#     files below) and verified non-empty. `logcat -c` destroys the
+#     in-memory buffer evidence of the previous run — preserve FIRST,
+#     clear SECOND.
+#   * Preserve the FULL logs; derive any filtered view from the preserved
+#     files, never as the primary capture.
+RUN="U1"   # <-- set per run; the letter comes from the §2.1 profile
+
+# 0. Pre-flight (recorded as the run's pre-flight log)
+adb devices > v14-$RUN-preflight.log
+adb shell getprop ro.build.version.release >> v14-$RUN-preflight.log   # expect >= 10
+adb shell getprop ro.build.version.sdk >> v14-$RUN-preflight.log       # expect >= 29
+adb shell dumpsys package com.opera.browser.beta | grep -E "versionName|lastUpdateTime" >> v14-$RUN-preflight.log
 
 # 1. Install per the chosen profile from §2.1. Example for Profile U:
 adb install -r OperaBeta-104.0.5262.91143-custom-v14-universal.apk
 #    Profile C additionally: adb shell pm clear com.opera.browser.beta
 #    Profile F:             adb uninstall com.opera.browser.beta
 #                           adb install OperaBeta-104.0.5262.91143-custom-v14-universal.apk
-adb shell dumpsys package com.opera.browser.beta | grep -E "versionName|lastUpdateTime"   # verify the install actually landed
+#    DATA-LOSS WARNING (prominent — see §2.1): profiles C and F destroy ALL
+#    application data and F additionally removes the app. Run them only on
+#    a dedicated test device or after copying off anything that must
+#    survive; never on a device holding real user data.
+adb shell dumpsys package com.opera.browser.beta | grep -E "versionName|lastUpdateTime" >> v14-$RUN-preflight.log   # verify the install actually landed
 
-# 2. Launch + capture. Start CONTINUOUS capture BEFORE launching so nothing is
-#    lost between reproduction and capture; preserve the FULL log, filter later.
-adb logcat -c
-adb logcat -v threadtime > v14-continuous.log &
+# 2. Launch + CONTINUOUS capture. Start capture BEFORE launching so nothing
+#    is lost between reproduction and capture; preserve the FULL log and
+#    filter later. The capture must stay running through startup, the
+#    navigation checks (§4), the offline steps (4) and the relaunch (2c) —
+#    the historical v11/v12/v13 failure modes include post-30-second
+#    navigation deaths, so a capture that stops after the first 30 s misses
+#    them.
+adb logcat -c                      # ONLY after the previous run's logs are saved
+adb logcat -v threadtime > v14-$RUN-continuous.log &
 CAPTURE_PID=$!
 adb shell monkey -p com.opera.browser.beta -c android.intent.category.LAUNCHER 1
 sleep 30
+
+# 2a. Objective startup-survival checks — a sleep alone proves nothing.
+adb shell pidof com.opera.browser.beta > v14-$RUN-alive-30s.txt
+adb shell dumpsys activity activities | grep -E "ResumedActivity" > v14-$RUN-focus-30s.txt
+adb shell dumpsys window | grep -E "mCurrentFocus" >> v14-$RUN-focus-30s.txt
+#    PASS for this phase requires ALL of: a live pid; the resumed/focused
+#    window belongs to com.opera.browser.beta; no FATAL/VerifyError in the
+#    capture so far (checked in 2e). If the process is already dead here,
+#    keep the capture running, snapshot all buffers (2e) and stop — that is
+#    a FAIL with preserved evidence, not a manual judgement call.
+
+# 2b. Navigation while the capture continues (per §4: main menu, Settings,
+#     start page, at least one web page; ~1–2 min of manual interaction).
+#     Capture keeps running the whole time.
+
+# 2c. Relaunch while the capture continues: force-stop, relaunch, wait,
+#     then repeat the objective checks into relaunch-tagged files.
+adb shell am force-stop com.opera.browser.beta
+adb shell monkey -p com.opera.browser.beta -c android.intent.category.LAUNCHER 1
+sleep 30
+adb shell pidof com.opera.browser.beta > v14-$RUN-alive-relaunch.txt
+adb shell dumpsys activity activities | grep -E "ResumedActivity" > v14-$RUN-focus-relaunch.txt
+
+# 2d. Feature checks (the §4 rows) — capture still running.
+
+# 2e. Stop the capture and snapshot EVERY buffer immediately (crash buffer
+#     included), then derive the filtered view from the preserved files:
 kill $CAPTURE_PID
-# All-buffer snapshot as a complement, taken immediately after the observation
-# window (or immediately after any crash):
-adb logcat -d -b all > v14-allbuffers.log
-# Filtered views are DERIVED from the preserved full logs — never captured in
-# their place:
-grep -iE "FATAL|AndroidRuntime|VerifyError|bo3|Lazy" v14-continuous.log > v14-main.log
+adb logcat -d -b all > v14-$RUN-allbuffers.log
+adb logcat -d -b crash > v14-$RUN-crashbuffer.log
+grep -iE "FATAL|AndroidRuntime|VerifyError|bo3|Lazy" v14-$RUN-continuous.log > v14-$RUN-main.log
 # NOTE: the VogelkopDiag self-reporting log (vogelkop-diag.log) and the
 # VogelkopDiag logcat tag exist only on Track-A (Morphe bundle) builds that
 # include the Startup diagnostics patch. The v14 custom APK is Track B and
@@ -149,11 +197,30 @@ grep -iE "FATAL|AndroidRuntime|VerifyError|bo3|Lazy" v14-continuous.log > v14-ma
 # 3. Play Protect (Play Store UI): avatar -> Play Protect -> Scan now.
 #    Expect "No harmful apps found"; re-check after 24-48h.
 
-# 4. Offline first-launch: force-stop, airplane mode on, relaunch,
-#    expect start page + no crash, airplane mode off.
+# 4. OFFLINE tests — two DIFFERENT scenarios, do not conflate them:
+# 4a. Offline RELAUNCH (app already initialized once online): force-stop,
+#     airplane mode ON, relaunch, expect start page + no crash, airplane
+#     mode OFF. Run it under its own capture and run tag (or a suffix, e.g.
+#     v14-$RUN-offrelaunch-*.log) with the same 2a/2e objective checks.
+# 4b. Offline FIRST launch — genuinely different from 4a: it exercises the
+#     true first-run path with no network at all. It REQUIRES a clean
+#     installation (§2.1 Profile F fresh install, or Profile C clean-data)
+#     and a DEDICATED TEST DEVICE, because:
+#       - networking must be disabled BEFORE the first application launch
+#         (airplane mode, or Wi-Fi + mobile data off), and
+#       - profiles C/F destroy ALL application data (the §2.1 warning
+#         applies — real user data must be copied off first, or the device
+#         must be disposable).
+#     Procedure: install per profile C/F -> enable airplane mode BEFORE the
+#     first launch -> start a continuous capture -> launch the app for the
+#     FIRST time -> expect the start page, no crash, no FATAL in the
+#     capture -> run the 2a objective checks -> snapshot buffers (2e).
+#     Record that first-launch-offline exercises the no-network code paths
+#     (blocklist downloads cannot run; the bundled lists must suffice).
 
-# 5. Updater soak: leave installed >= 48h (list TTL = 1 day), re-run step 2,
-#    confirm no FATAL and lists still function; record adblock %.
+# 5. Updater soak: leave installed >= 48h (list TTL = 1 day), re-run step 2
+#    under a NEW run tag, confirm no FATAL and lists still function; record
+#    adblock %.
 
 # 6. Rollback attempt if needed — see §5 FIRST: it is a downgrade ATTEMPT,
 #    not a guaranteed rollback. Verify any install result before trusting it.
@@ -170,6 +237,11 @@ disappears (a menu entry can vanish because the whole screen crashed, which
 is a FAIL). The startup acceptance threshold is **≥ 30 seconds of uptime,
 plus successful navigation and a successful relaunch** — surviving less than
 that, or surviving 30 s but failing navigation/relaunch, is not a pass.
+Startup verdicts must rest on the §3 objective evidence files for the run
+(`v14-$RUN-alive-30s.txt`, `v14-$RUN-focus-30s.txt`, the relaunch pair, and
+the preserved full log) — not on the absence of an observed crash. A row
+without its recorded evidence remains **PENDING**; a missing file, an empty
+pid check or an unverified focus output is PENDING, never an assumed PASS.
 Specifically:
 
 - **Startup**: the app stays up ≥ 30 s, reaches the start page, and survives
