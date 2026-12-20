@@ -1,7 +1,7 @@
 package app.template.patches.opera.settings
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
@@ -20,15 +20,46 @@ import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
 @Suppress("unused")
 val miniPrivateDefaults = patch(
     name = "Mini private defaults",
-    description = "Start with six optional data choices and usage reports off and ad blocking on. Keep the consent screen and manual controls.",
+    description = "Decline the six optional data uses when accepting Mini's terms. Default usage reports off and ad blocking on. Keep manual controls.",
     default = false,
 ) {
     compatibleWith(OPERA_MINI_DIRECT_COMPATIBILITY)
     execute {
+        var agreement = false
+        var denial = false
         var consent = false
         var settings = false
         classDefForEach { cls ->
             fun reject(): Nothing = throw PatchException("Unexpected Mini 99.8 settings layout in ${cls.type}")
+            if (cls.type == "Lgj9;") {
+                val code = cls.methods.single { it.name == "<clinit>" }.implementation!!.instructions.toList()
+                val marker = code.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "DENY_ALL" }
+                if (marker < 0 || code.drop(marker).firstOrNull { it.opcode == Opcode.SPUT_OBJECT }?.let {
+                    ((it as ReferenceInstruction).reference as FieldReference).name } != "d") reject()
+                denial = true
+            }
+            if (cls.type == "Lvr10;") {
+                // Mini's agreement button also opts into all six data uses. Keep the
+                // agreement and navigation, record the same denial as the switches.
+                val click = mutableClassDefBy(cls).methods.single { it.name == "onClick" }
+                val ops = click.implementation!!.instructions.toList()
+                fun field(i: Int) = (ops[i] as? ReferenceInstruction)?.reference as? FieldReference
+                val i = ops.indexOfFirst {
+                    val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
+                    ref?.definingClass == "Lij9;" && ref.name == "c" &&
+                        ref.parameterTypes.map { p -> p.toString() } == listOf("Lsi9;", "Z")
+                }
+                val j = ops.indices.singleOrNull { field(it)?.definingClass == "Lgj9;" } ?: reject()
+                if (i <= 0 || field(0)?.type != "Lxr10;" || ops[i-1].opcode != Opcode.CONST_4 ||
+                    (ops[i-1] as OneRegisterInstruction).registerA != 3 ||
+                    (ops[i-1] as NarrowLiteralInstruction).narrowLiteral != 1 ||
+                    (ops[i] as Instruction35c).registerE != 3 || ops[j].opcode != Opcode.SGET_OBJECT ||
+                    field(j)?.name != "b" || field(j)?.type != "Lgj9;" || j <= i) reject()
+                click.replaceInstruction(i-1, BuilderInstruction11n(Opcode.CONST_4, 3, 0))
+                click.replaceInstruction(j, BuilderInstruction21c(Opcode.SGET_OBJECT,
+                    (ops[j] as OneRegisterInstruction).registerA, ImmutableFieldReference("Lgj9;", "d", "Lgj9;")))
+                agreement = true
+            }
             if (cls.type == "Lfxa\$b;") {
                 val m = mutableClassDefBy(cls).methods.singleOrNull {
                     it.name == "<init>" && it.parameterTypes.map { t -> t.toString() } == listOf("I")
@@ -72,36 +103,9 @@ val miniPrivateDefaults = patch(
                     if (on) 8 else 3, 0, 0, call.reference))
             }
             if (seen != keys) reject()
-            // v0 holds SharedPreferences. v2 through v4 are uninitialized here.
-            // Preserve existing integers and use zero for missing values. Keep this
-            // sequence branch-free so imported labels cannot target the original constructor.
-            val prefIndex = code.indexOfFirst {
-                it.opcode == Opcode.IPUT_OBJECT && ((it as ReferenceInstruction).reference as? FieldReference)?.type ==
-                    "Landroid/content/SharedPreferences;"
-            }
-            val store = code.getOrNull(prefIndex) as? TwoRegisterInstruction ?: reject()
-            if (store.registerA != 0 || store.registerB != 1 || code[prefIndex+1].opcode != Opcode.MOVE_OBJECT_FROM16) reject()
-            val choices = listOf("collect_general_interests",
-                "collect_general_news_topics",
-                "collect_precise_location",
-                "personalized_news_feed",
-                "personalized_ads",
-                "user_profiling")
-            m.addInstructions(prefIndex+1, choices.map { key ->
-                """
-                const-string v2, "$key"
-                const/4 v3, 0x0
-                invoke-interface {v0, v2, v3}, Landroid/content/SharedPreferences;->getInt(Ljava/lang/String;I)I
-                move-result v3
-                invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences${'$'}Editor;
-                move-result-object v4
-                invoke-interface {v4, v2, v3}, Landroid/content/SharedPreferences${'$'}Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences${'$'}Editor;
-                invoke-interface {v4}, Landroid/content/SharedPreferences${'$'}Editor;->apply()V
-                """.trimIndent()
-            }.joinToString("\n"))
             settings = true
         }
-        if (!settings || !consent) throw PatchException("Missing Mini privacy settings")
+        if (!settings || !consent || !agreement || !denial) throw PatchException("Missing Mini privacy settings")
     }
 }
 
