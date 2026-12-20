@@ -1,6 +1,8 @@
 package app.template.patches.opera.settings
 
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -70,8 +72,99 @@ val miniPrivateDefaults = patch(
                     if (on) 8 else 3, 0, 0, call.reference))
             }
             if (seen != keys) reject()
+            // v0 holds SharedPreferences. v2 and v3 are uninitialized here.
+            // Seed only absent preferences, before the migration and onboarding code.
+            val prefIndex = code.indexOfFirst {
+                it.opcode == Opcode.IPUT_OBJECT && ((it as ReferenceInstruction).reference as? FieldReference)?.type ==
+                    "Landroid/content/SharedPreferences;"
+            }
+            val store = code.getOrNull(prefIndex) as? TwoRegisterInstruction ?: reject()
+            if (store.registerA != 0 || store.registerB != 1 || code[prefIndex+1].opcode != Opcode.MOVE_OBJECT_FROM16) reject()
+            val choices = listOf("collect_general_interests",
+                "collect_general_news_topics",
+                "collect_precise_location",
+                "personalized_news_feed",
+                "personalized_ads",
+                "user_profiling")
+            m.addInstructions(prefIndex+1, choices.mapIndexed { index, key ->
+                """
+                const-string v2, "$key"
+                invoke-interface {v0, v2}, Landroid/content/SharedPreferences;->contains(Ljava/lang/String;)Z
+                move-result v3
+                if-nez v3, :preserve$index
+                invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences${'$'}Editor;
+                move-result-object v4
+                const/4 v3, 0x0
+                invoke-interface {v4, v2, v3}, Landroid/content/SharedPreferences${'$'}Editor;->putInt(Ljava/lang/String;I)Landroid/content/SharedPreferences${'$'}Editor;
+                invoke-interface {v4}, Landroid/content/SharedPreferences${'$'}Editor;->apply()V
+                :preserve$index
+                nop
+                """.trimIndent()
+            }.joinToString("\n"))
             settings = true
         }
         if (!settings || !consent) throw PatchException("Missing Mini privacy settings")
+    }
+}
+
+@Suppress("unused")
+val miniSpeedDial = patch(
+    name = "Mini Speed Dial only",
+    description = "Default the start page to Speed Dial only instead of the news and entertainment tabs.",
+    default = false,
+) {
+    compatibleWith(OPERA_MINI_DIRECT_COMPATIBILITY)
+    execute {
+        var matches = 0
+        classDefForEach { cls ->
+            if (cls.type != "Lcqz;") return@classDefForEach
+            val m = mutableClassDefBy(cls).methods.single { it.name == "<init>" }
+            val code = m.implementation!!.instructions.toList()
+            for ((i, op) in code.withIndex()) {
+                val key = ((op as? ReferenceInstruction)?.reference as? StringReference)?.string ?: continue
+                if (key !in setOf("start_page_tabs","start_page_entertainment_channels")) continue
+                val call = code[i+1] as Instruction35c
+                val ref = call.reference as MethodReference
+                if (ref.name != "putInt" || ref.definingClass != "Landroid/os/BaseBundle;" ||
+                    call.registerC != 0 || call.registerD != 12 || call.registerE != if (key == "start_page_tabs") 3 else 8)
+                    throw PatchException("Unknown Mini tab setup")
+                m.replaceInstruction(i+1, BuilderInstruction35c(Opcode.INVOKE_VIRTUAL, 3, 0, 12,
+                    if (key == "start_page_tabs") 8 else 3, 0, 0, ref))
+                matches++
+            }
+        }
+        if (matches != 2) throw PatchException("Expected two Mini start page defaults")
+    }
+}
+
+@Suppress("unused")
+val miniSports = patch(
+    name = "Mini quiet sports defaults",
+    description = "Start with football, odds, the scoreboard and sports navigation off. Server overrides may still apply.",
+    default = false,
+) {
+    compatibleWith(OPERA_MINI_DIRECT_COMPATIBILITY)
+    execute {
+        var changed = false
+        classDefForEach { cls ->
+            if (cls.type != "Lpe10;") return@classDefForEach
+            val m = mutableClassDefBy(cls).methods.single { it.name == "<clinit>" }
+            val ops = m.implementation!!.instructions.toList()
+            val bool = (ops[1] as ReferenceInstruction).reference as FieldReference
+            val off = ops.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+                .first { it.name == "FALSE" && it.definingClass == "Ljava/lang/Boolean;" }
+            val flags = ops.mapIndexedNotNull { i, op ->
+                val call = op as? Instruction35c ?: return@mapIndexedNotNull null
+                if (call.registerD != 1 || (call.reference as? MethodReference)?.definingClass != "Lu3x\$a;") return@mapIndexedNotNull null
+                ((ops[i-1] as? ReferenceInstruction)?.reference as? StringReference)?.string
+            }
+            if (flags != listOf("football_available", "football_enabled", "football_odds_huid_extension_present",
+                "sports_scoreboard_enabled", "sports_navigation_shortcut_enabled") ||
+                bool.name != "TRUE" || bool.definingClass != off.definingClass || (ops[1] as OneRegisterInstruction).registerA != 1)
+                throw PatchException("Unexpected sports keys: $flags")
+            m.replaceInstruction(1, BuilderInstruction21c(Opcode.SGET_OBJECT, 1, off))
+            changed = true
+        }
+        if (!changed) throw PatchException("Mini sports preferences missing")
     }
 }

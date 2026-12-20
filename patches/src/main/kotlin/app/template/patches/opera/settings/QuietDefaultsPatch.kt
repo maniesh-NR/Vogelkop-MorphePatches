@@ -153,6 +153,31 @@ private fun defaultsPatch(name: String, description: String, keys: Set<String>, 
             }
         }
         if (!changed) throw PatchException("No exact Opera default settings group found")
+        // Configuration refresh also sets a default outside the constructor.
+        for (key in keys.intersect(setOf("ad_blocking", "live_scores_enabled"))) {
+            var overrides = 0
+            classDefForEach { cls ->
+                if (cls.type !in setOf("Lrvh;", "Lgyh;")) return@classDefForEach
+                for (m in mutableClassDefBy(cls).methods) {
+                    if (m.name != "v" || m.returnType != "V") continue
+                    val ops = m.implementation?.instructions?.toList() ?: continue
+                    for ((i, op) in ops.withIndex()) {
+                        if (((op as? ReferenceInstruction)?.reference as? StringReference)?.string != key) continue
+                        val call = ops.getOrNull(i+1) as? Instruction35c ?: continue
+                        val ref = call.reference as? MethodReference ?: continue
+                        if (call.opcode != Opcode.INVOKE_VIRTUAL || ref.name != "R" ||
+                            ref.definingClass != "Lcom/opera/android/settings/SettingsManager;" || ref.returnType != "V" ||
+                            ref.parameterTypes.map { it.toString() } != listOf("I", "Ljava/lang/String;") ||
+                            call.registerE != (op as OneRegisterInstruction).registerA ||
+                            ops[i-1].opcode != Opcode.MOVE_RESULT ||
+                            (ops[i-1] as OneRegisterInstruction).registerA != call.registerD) continue
+                        m.replaceInstruction(i+1, BuilderInstruction10x(Opcode.NOP))
+                        overrides++
+                    }
+                }
+            }
+            if (overrides != 1) throw PatchException("Unexpected configuration writes for $key: $overrides")
+        }
         if ("enable_trending_searches" in keys) {
             // A configuration update writes the inverse of a feature flag after
             // initialization. Keep its evaluation, skip only that void setter.
