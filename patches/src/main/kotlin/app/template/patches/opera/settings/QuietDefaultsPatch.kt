@@ -1,5 +1,10 @@
 package app.template.patches.opera.settings
 
+import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.string
+import app.morphe.patcher.util.matchAllMethodIndicesForEach
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction22b
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
@@ -38,7 +43,7 @@ private fun literalAt(code: List<Instruction>, end: Int, reg: Int, value: Int): 
 @Suppress("unused")
 val operaQuietDefaultsPatch = defaultsPatch(
     name = "Quiet suggestions and notification defaults",
-    description = "Defaults trending searches, Rewards alerts and eSIM alerts to off. Does not edit saved preferences.",
+    description = "Defaults trending searches, Rewards alerts and eSIM alerts to off. Keeps configuration from resetting the trending choice.",
     keys = setOf("enable_trending_searches", "rewards_notifications", "esim_notifications"),
 )
 
@@ -116,5 +121,34 @@ private fun defaultsPatch(name: String, description: String, keys: Set<String>) 
             }
         }
         if (!changed) throw PatchException("No exact Opera default settings group found")
+        if ("enable_trending_searches" in keys) {
+            // A configuration update writes the inverse of a feature flag after
+            // initialization. Keep its evaluation, skip only that void setter.
+            // The interactive preference setter and the recent-search flag stay intact.
+            var writes = 0
+            string("enable_trending_searches").matchAllMethodIndicesForEach(requireMatches = false) { i ->
+                if (i < 3 || i + 1 >= (implementation?.instructions?.size ?: 0)) return@matchAllMethodIndicesForEach
+                val call = getInstruction<Instruction>(i + 1) as? Instruction35c ?: return@matchAllMethodIndicesForEach
+                val setter = call.reference as? MethodReference ?: return@matchAllMethodIndicesForEach
+                val key = getInstruction<Instruction>(i) as? OneRegisterInstruction ?: return@matchAllMethodIndicesForEach
+                val inv = getInstruction<Instruction>(i - 1) as? Instruction22b ?: return@matchAllMethodIndicesForEach
+                val result = getInstruction<Instruction>(i - 2) as? OneRegisterInstruction ?: return@matchAllMethodIndicesForEach
+                val test = getInstruction<Instruction>(i - 3) as? Instruction35c ?: return@matchAllMethodIndicesForEach
+                val flag = test.reference as? MethodReference ?: return@matchAllMethodIndicesForEach
+                if (call.opcode != Opcode.INVOKE_VIRTUAL || call.registerCount != 3 ||
+                    setter.definingClass != "Lcom/opera/android/settings/SettingsManager;" ||
+                    setter.parameterTypes.map { it.toString() } != listOf("I", "Ljava/lang/String;") ||
+                    setter.returnType != "V" || key.registerA != call.registerE ||
+                    inv.opcode != Opcode.XOR_INT_LIT8 || inv.narrowLiteral != 1 ||
+                    inv.registerA != call.registerD || inv.registerB != result.registerA ||
+                    result.opcode != Opcode.MOVE_RESULT || test.opcode != Opcode.INVOKE_VIRTUAL ||
+                    flag.returnType != "Z" || flag.parameterTypes.map { it.toString() } != listOf("I")
+                ) return@matchAllMethodIndicesForEach
+                replaceInstruction(i + 1, BuilderInstruction10x(Opcode.NOP))
+                writes++
+            }
+            if (writes != 1) throw PatchException("Expected one trending configuration write, found $writes")
+            println("Retained trending preference during configuration")
+        }
     }
 }
