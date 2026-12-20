@@ -7,6 +7,8 @@ private val address = Regex(
 )
 
 internal fun rewriteTrackerAddress(value: String, endpoint: String): String {
+    if (endpoint == "osp.opera.software" && value == ".osp.opera.software/v1/binary")
+        return ".measurement.invalid/v1/binary"
     val parsed = address.matchEntire(value) ?: return value
     val (scheme, host, rest) = parsed.destructured
     val domain = host.lowercase()

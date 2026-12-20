@@ -38,7 +38,7 @@ val miniMeasurementPatch = analyticsPatch(mini = true)
 
 private fun analyticsPatch(mini: Boolean) = patch(
     name = if (mini) "Limit Mini measurement endpoints" else "Disable analytics & tracking",
-    description = if (mini) "Redirects literal Google Analytics and Firebase measurement addresses. " +
+    description = if (mini) "Redirects recognized Google measurement, Opera statistics and crash reporting addresses. " +
         "Leaves Opera data savings, carrier and store endpoints alone." else "Redirects recognized ad and analytics endpoint constants to an invalid host. " +
         "Preserves unrelated URLs and cookie cleanup directives.",
     default = !mini,
@@ -52,7 +52,7 @@ private fun analyticsPatch(mini: Boolean) = patch(
     )
 
     execute {
-        val trackerEndpoints = if (mini) listOf("app-measurement.com", "google-analytics.com") else listOf(
+        val trackerEndpoints = listOf("osp.opera.software", "crashstats-collector.opera.com", "pps-log.op-mobile.opera.com", "t.adx.opera.com") + if (mini) listOf("app-measurement.com", "google-analytics.com") else listOf(
             // Firebase Analytics collector (present: stable, beta, GX)
             "app-measurement.com",
             // Google Ads / Doubleclick / IMA (present: stable, beta, GX)
