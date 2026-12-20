@@ -132,3 +132,30 @@ private val EMPTY_COMPILED_LIST =
     OFA.VERSION = 2
     WHITE = ([])
     """.trimIndent() + "\n"
+
+/** Keep the stock binary layout and reference the existing empty list in both maps. */
+@Suppress("unused")
+val disableSiteFixes = resourcePatch(
+    name = "Disable bundled Opera Site Fixes",
+    description = "Use the empty filter for both bundled Site Fixes entries. Downloaded updates are outside this patch.",
+    default = false,
+) {
+    compatibleWith(OPERA_DIRECT_COMPATIBILITY, OPERA_BETA_COMPATIBILITY)
+    execute {
+        val file = get("assets/op/abp.manifest")
+        val empty = "e87a67d80d78d6ad9992c9c4ea0b6aba4e3b66f4c8d3268efa2bc01be7997d65"
+        if (!get("assets/abp_files/op/$empty").isFile) throw PatchException("Missing empty filter")
+        var data = file.readBytes().toString(Charsets.ISO_8859_1)
+        for (hash in listOf(
+            "bf14726e1a09695e6f75f3f057b2bd0023b7c7adbf049b6213e69d159c816580",
+            "2add4739de65724a59c87b73a9ba5287ff7005db37db74d06b588178db75ba93",
+        )) {
+            val prefix = "opera_fixes\u0000@"
+            val entry = prefix + hash
+            if (data.indexOf(entry) < 0 || data.indexOf(entry) != data.lastIndexOf(entry))
+                throw PatchException("Unrecognized Site Fixes entry")
+            data = data.replace(entry, prefix + empty)
+        }
+        file.writeBytes(data.toByteArray(Charsets.ISO_8859_1))
+    }
+}

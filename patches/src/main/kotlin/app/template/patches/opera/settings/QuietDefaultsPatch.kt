@@ -2,6 +2,8 @@ package app.template.patches.opera.settings
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.string
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
+
 import app.morphe.patcher.util.matchAllMethodIndicesForEach
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction22b
@@ -74,7 +76,19 @@ val operaPrivacyDefaultsPatch = defaultsPatch(
     ),
 )
 
-private fun defaultsPatch(name: String, description: String, keys: Set<String>) = patch(
+@Suppress("unused")
+val adDefaults = defaultsPatch("Enable ad blocking on first use", "Start with the ad blocker enabled. Saved preferences take priority.", setOf("ad_blocking"), enabled = true)
+
+@Suppress("unused")
+val quietScores = defaultsPatch("Disable live scores by default", "Default live scores and betting odds to off.", setOf("live_scores_enabled", "live_scores_odds_enabled"))
+
+@Suppress("unused")
+val quietNews = defaultsPatch("Disable news feed by default", "Start with the news feed disabled on all screen sizes.", setOf("enable_newsfeed"))
+
+@Suppress("unused")
+val quietRewards = defaultsPatch("Disable Rewards by default", "Start with Rewards disabled.", setOf("enable_rewards"))
+
+private fun defaultsPatch(name: String, description: String, keys: Set<String>, enabled: Boolean = false) = patch(
     name = name,
     description = description,
     default = false,
@@ -111,7 +125,25 @@ private fun defaultsPatch(name: String, description: String, keys: Set<String>) 
                 } ?: throw PatchException("No shared verified zero register")
                 for ((key, pair) in edits) {
                     val (index, call) = pair
-                    if (!literalAt(code, index, call.registerE, 1)) throw PatchException("Unexpected default: $key")
+                    if (enabled) {
+                        // v4 is dead between app_theme_accent and accept_cookies.
+                        val offsets = code.runningFold(0) { a, b -> a + b.codeUnits }
+                        val next = (code.getOrNull(index + 1) as? ReferenceInstruction)?.reference as? StringReference
+                        val kill = code.getOrNull(index + 2) as? OneRegisterInstruction
+                        if (key != "ad_blocking" || next?.string != "accept_cookies" ||
+                            kill?.opcode != Opcode.CONST_4 || kill.registerA != 4 ||
+                            call.registerC != 1 || call.registerD != 0 || call.registerE != zero ||
+                            code.indices.any { j -> (code[j] as? OffsetInstruction)?.let { offsets[j] + it.codeOffset in offsets[index - 1]..offsets[index] } == true }
+                        ) throw PatchException("Unexpected ad blocking layout")
+                        method.replaceInstruction(index, BuilderInstruction35c(
+                            Opcode.INVOKE_VIRTUAL, 3, 1, 0, 4, 0, 0, call.reference))
+                        impl.addInstruction(index - 1, BuilderInstruction11n(Opcode.CONST_4, 4, 1))
+                        continue
+                    }
+                    if (key == "enable_newsfeed") {
+                        if (call.registerE != 0 || code[index - 2].opcode != Opcode.XOR_INT_2ADDR)
+                            throw PatchException("Unexpected news default")
+                    } else if (!literalAt(code, index, call.registerE, 1)) throw PatchException("Unexpected default: $key")
                     method.replaceInstruction(index, BuilderInstruction35c(
                         Opcode.INVOKE_VIRTUAL, 3, call.registerC, call.registerD, zero, 0, 0, call.reference,
                     ))

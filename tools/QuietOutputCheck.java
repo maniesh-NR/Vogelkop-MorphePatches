@@ -59,6 +59,12 @@ public class QuietOutputCheck {
             "enable_suggestion_provider_recommendations", "enable_suggested_speed_dials"));
         var original = read(args[0]);
         var patched = read(args[1]);
+        if (mode.equals("all")) {
+            expected.addAll(Set.of("live_scores_enabled", "live_scores_odds_enabled", "enable_rewards"));
+            if (!List.of(0).equals(original.remove("ad_blocking")) || !List.of(1).equals(patched.remove("ad_blocking")) ||
+                !Collections.singletonList(null).equals(original.remove("enable_newsfeed")) || !List.of(0).equals(patched.remove("enable_newsfeed")))
+                throw new IllegalStateException("Unexpected ad blocking or news default");
+        }
         for (String key : expected) {
             if (!List.of(1).equals(original.remove(key)) || !List.of(0).equals(patched.remove(key)))
                 throw new IllegalStateException("Expected just one 1 to 0 change for " + key);

@@ -14,19 +14,28 @@ import com.android.tools.smali.dexlib2.iface.reference.*
 
 /** Pinned to the direct GX 3.3.19 preference classes. No writes to stored settings. */
 @Suppress("unused")
-val gxPrivacyDefaultsPatch = patch(
+val gxStartPage = gxDefaults("GX quiet start page", "Start with Highlights and Top sites off.", mapOf(
+    "Lph8;" to ("show_top_sites" to 1),
+    "Lwg8;" to ("highlights" to 1),
+))
+
+@Suppress("unused")
+val gxPrivacyDefaultsPatch = gxDefaults(
     name = "GX ad blocking and promotion defaults",
     description = "Enables ad blocking by default. Disables promotional notifications, trending and extended statistics by default in GX 3.3.19.",
-    default = false,
-) {
-    compatibleWith(OPERA_GX_DIRECT_COMPATIBILITY)
-    execute {
-        val targets = mapOf(
+    targets = mapOf(
             "Lxf8;" to ("ad_blocking" to 0),
             "Ljh8;" to ("promotional_notification" to 1),
             "Lpg8;" to ("extended_statistics" to 1),
             "Lqh8;" to ("show_trending" to 1),
-        )
+    ),
+)
+
+private fun gxDefaults(name: String, description: String, targets: Map<String, Pair<String, Int>>) = patch(
+    name = name, description = description, default = false,
+) {
+    compatibleWith(OPERA_GX_DIRECT_COMPATIBILITY)
+    execute {
         val seen = mutableSetOf<String>()
         classDefForEach { cls ->
             val (key, old) = targets[cls.type] ?: return@classDefForEach
