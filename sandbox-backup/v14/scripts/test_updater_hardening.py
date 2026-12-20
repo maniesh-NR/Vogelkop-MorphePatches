@@ -25,8 +25,23 @@ AB.8 redirect-policy logic. It is GREEN today because it asserts the current
 "NOT implemented" assertions flip and the reference-logic assertions stay
 GREEN.
 
+Result accounting (Execution 8, C1/C3):
+  Every printed verdict is exactly one of:
+    PASS - an enforced assertion about implemented functionality held.
+    INFO - an informational status observation of the current (unimplemented)
+           state. It is NOT a passing assertion and is never counted as one.
+    FAIL - an enforced assertion did not hold (the run exits 1).
+  Some INFO lines are still guarded by failure conditions: if the state they
+  describe is violated (e.g. the AB registry no longer contains exactly
+  AB.1-AB.4), the same check prints FAIL regardless of its normal INFO
+  output. An INFO therefore never masks a broken state, and the PASS total
+  never counts an unimplemented feature. Totals are computed automatically
+  and printed as: Result accounting: PASS=n FAIL=n INFO=n.
+  Current expected accounting on the committed state: PASS=6 FAIL=0 INFO=2.
+
 Run:  python3 test_updater_hardening.py
 Exit 0 = current state correctly characterised + reference logic sound.
+Exit 1 = at least one enforced assertion failed.
 """
 import json
 import os
@@ -38,6 +53,18 @@ MAP_PATH = os.path.join(HERE, "..", "patches", "adblock", "updater_map.json")
 # The AB.7 target URL (GRAY-verified byte-identical to adblock.ee's content).
 AB7_ESTONIA_URL = "https://raw.githubusercontent.com/sander85/uBO-et/master/list.txt"
 AB7_ESTONIA_HASH = "5d0dd56b62d99225a21b56e3e64d0120fb50a782a369ea825c5860c13452ecdf"
+
+# Automatic verdict accounting (C3): PASS / FAIL / INFO totals.
+RESULTS = {"PASS": 0, "FAIL": 0, "INFO": 0}
+FAILURES = []
+
+
+def record(kind, message):
+    """Print a verdict line and count it. kind is PASS, INFO or FAIL."""
+    if kind not in RESULTS:
+        raise ValueError(f"unknown verdict kind: {kind!r}")
+    RESULTS[kind] += 1
+    print(f"{kind}  {message}")
 
 
 def load_map():
@@ -76,7 +103,6 @@ class RedirectPolicy:
 
 
 def main():
-    failures = []
     m = load_map()
 
     # --- AB.7: Estonia URL swap status ---
@@ -84,50 +110,50 @@ def main():
     if est and est.get("id") == "regional_estonia":
         url = est["url"]
         if url == AB7_ESTONIA_URL:
-            print("PASS  AB.7 Estonia URL already swapped to the canonical GitHub raw URL")
+            record("PASS", "AB.7 Estonia URL already swapped to the canonical GitHub raw URL")
         else:
-            print(f"INFO  AB.7 NOT implemented: Estonia URL is still {url!r} (cross-host redirect); "
-                  f"target is {AB7_ESTONIA_URL!r}")
+            record("INFO", f"AB.7 NOT implemented: Estonia URL is still {url!r} (cross-host redirect); "
+                           f"target is {AB7_ESTONIA_URL!r}")
             print("      (this is the current, honestly-reported state, not a regression)")
     else:
-        failures.append("AB.7: Estonia entry not found in updater_map.json")
-        print("FAIL  AB.7: Estonia entry not found in updater_map.json")
+        FAILURES.append("AB.7: Estonia entry not found in updater_map.json")
+        record("FAIL", "AB.7: Estonia entry not found in updater_map.json")
 
     # --- AB.5: scope-map reference logic ---
     sm = ScopeMap(m)
     # a mapped hash (any in the map) allows a mismatch
     any_mapped = next(iter(m))
     if sm.allows_mismatch(any_mapped):
-        print("PASS  AB.5 scope-map: a mapped hash allows a content mismatch")
+        record("PASS", "AB.5 scope-map: a mapped hash allows a content mismatch")
     else:
-        failures.append("AB.5 scope-map: mapped hash should allow mismatch")
-        print("FAIL  AB.5 scope-map: mapped hash should allow mismatch")
+        FAILURES.append("AB.5 scope-map: mapped hash should allow mismatch")
+        record("FAIL", "AB.5 scope-map: mapped hash should allow mismatch")
     # an unmapped hash (a CDN-fallback / ADBLOCK_CSS hash) does NOT
     unmapped = "0" * 64
     if not sm.allows_mismatch(unmapped):
-        print("PASS  AB.5 scope-map: an unmapped hash keeps the strict SHA-256 gate")
+        record("PASS", "AB.5 scope-map: an unmapped hash keeps the strict SHA-256 gate")
     else:
-        failures.append("AB.5 scope-map: unmapped hash should NOT allow mismatch")
-        print("FAIL  AB.5 scope-map: unmapped hash should NOT allow mismatch")
+        FAILURES.append("AB.5 scope-map: unmapped hash should NOT allow mismatch")
+        record("FAIL", "AB.5 scope-map: unmapped hash should NOT allow mismatch")
     # case-insensitivity (fixes R7 from the audit)
     if sm.allows_mismatch(any_mapped.upper()):
-        print("PASS  AB.5 scope-map: case-insensitive membership (R7 fixed)")
+        record("PASS", "AB.5 scope-map: case-insensitive membership (R7 fixed)")
     else:
-        failures.append("AB.5 scope-map: case-insensitive lookup failed")
-        print("FAIL  AB.5 scope-map: case-insensitive lookup failed")
+        FAILURES.append("AB.5 scope-map: case-insensitive lookup failed")
+        record("FAIL", "AB.5 scope-map: case-insensitive lookup failed")
 
     # --- AB.8: redirect-policy reference logic ---
     rp = RedirectPolicy()
     if not rp.would_follow(301) and not rp.would_follow(302) and not rp.would_follow(307):
-        print("PASS  AB.8 redirect-policy: 3xx responses are NOT followed (loud failure)")
+        record("PASS", "AB.8 redirect-policy: 3xx responses are NOT followed (loud failure)")
     else:
-        failures.append("AB.8 redirect-policy: a 3xx would be followed")
-        print("FAIL  AB.8 redirect-policy: a 3xx would be followed")
+        FAILURES.append("AB.8 redirect-policy: a 3xx would be followed")
+        record("FAIL", "AB.8 redirect-policy: a 3xx would be followed")
     if rp.would_follow(200) is False and rp.would_follow(404) is False:
-        print("PASS  AB.8 redirect-policy: non-3xx responses are unaffected")
+        record("PASS", "AB.8 redirect-policy: non-3xx responses are unaffected")
     else:
-        failures.append("AB.8 redirect-policy: non-3xx handling wrong")
-        print("FAIL  AB.8 redirect-policy: non-3xx handling wrong")
+        FAILURES.append("AB.8 redirect-policy: non-3xx handling wrong")
+        record("FAIL", "AB.8 redirect-policy: non-3xx handling wrong")
 
     # --- AB.1-AB.4 / AB.5-AB.8 implementation status (honest characterisation) ---
     # The updater_redirect module sets ENABLED = False; AB.5-AB.8 are not in the
@@ -136,28 +162,31 @@ def main():
     with open(mod_path, encoding="utf-8") as f:
         mod_src = f.read()
     if "ENABLED = False" in mod_src:
-        print("PASS  AB.1-AB.4 are DISABLED in the registry (v13 revert holds)")
+        record("PASS", "AB.1-AB.4 are DISABLED in the registry (v13 revert holds)")
     else:
-        failures.append("AB.1-AB.4: ENABLED flag not False")
-        print("FAIL  AB.1-AB.4: ENABLED flag not False")
+        FAILURES.append("AB.1-AB.4: ENABLED flag not False")
+        record("FAIL", "AB.1-AB.4: ENABLED flag not False")
     # AB.5-AB.8 are NOT implemented: no f9.w / no body-size guard / no redirect
     # config patch is registered. Confirm by checking the module registers only
-    # AB.1-AB.4.
+    # AB.1-AB.4. The enforced condition is the registry composition; its success
+    # output is an INFO because the characterised state is "not implemented".
     ab_ids = [line.split('"')[1] for line in mod_src.splitlines()
               if line.strip().startswith('"AB.')]
     if set(ab_ids) == {"AB.1", "AB.2", "AB.3", "AB.4"}:
-        print("INFO  AB.5-AB.8 NOT implemented: only AB.1-AB.4 are registered "
-              "(all disabled); hardening pack is deferred (see spec doc)")
+        record("INFO", "AB.5-AB.8 NOT implemented: only AB.1-AB.4 are registered "
+                       "(all disabled); hardening pack is deferred (see spec doc)")
     else:
-        failures.append(f"AB registry unexpected: {ab_ids}")
-        print(f"FAIL  AB registry unexpected: {ab_ids}")
+        FAILURES.append(f"AB registry unexpected: {ab_ids}")
+        record("FAIL", f"AB registry unexpected: {ab_ids}")
 
-    if failures:
-        print("\n" + str(len(failures)) + " failure(s):")
-        for f in failures:
+    print(f"\nResult accounting: PASS={RESULTS['PASS']}  FAIL={RESULTS['FAIL']}  INFO={RESULTS['INFO']}")
+    if FAILURES:
+        print("\n" + str(len(FAILURES)) + " failure(s):")
+        for f in FAILURES:
             print("  -", f)
+        print("Updater-hardening: enforced assertion(s) FAILED.")
         sys.exit(1)
-    print("\nUpdater-hardening reference logic sound; current state correctly characterised.")
+    print("Updater-hardening reference logic sound; current state correctly characterised.")
     sys.exit(0)
 
 
