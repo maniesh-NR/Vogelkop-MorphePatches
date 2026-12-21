@@ -3,16 +3,27 @@ import argparse
 import re
 import subprocess
 import time
+import xml.etree.ElementTree as ET
 
 PACKAGES = ("com.opera.browser", "com.opera.browser.beta", "com.opera.mini.native", "com.opera.gx")
 
 
-def check_window(xml):
-    # Foreground status alone accepts a modal over an unusable launch screen.
-    if "<hierarchy" not in xml:
+def check_window(xml, package):
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError as exc:
+        raise RuntimeError("No UI hierarchy. Review the launch screenshot") from exc
+    if root.tag != "hierarchy":
         raise RuntimeError("No UI hierarchy. Review the launch screenshot")
     if "but detected hardware is" in xml.lower():
         raise RuntimeError("Incompatible CPU architecture reported by Opera")
+    nodes = list(root.iter("node"))
+    if any(n.get("resource-id", "").startswith(("android:id/aerr_", "android:id/anr_"))
+           for n in nodes):
+        raise RuntimeError("Android crash or not-responding dialog")
+    if not any(n.get("package") == package and n.get("visible-to-user") != "false"
+               and n.get("bounds") != "[0,0][0,0]" for n in nodes):
+        raise RuntimeError("No visible UI nodes from the expected package")
 
 
 def run(serial, package, version, seconds=35):
@@ -55,7 +66,7 @@ def run(serial, package, version, seconds=35):
         ui = f"/data/local/tmp/opera-check-{pid}.xml"
         try:
             adb("uiautomator", "dump", ui)
-            check_window(adb("cat", ui))
+            check_window(adb("cat", ui), package)
         finally:
             adb("rm", "-f", ui, optional=True)
         print("PASS foreground process only. Review screenshot", attempt + 1, pid)
