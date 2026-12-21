@@ -147,11 +147,12 @@ adb shell dumpsys package com.opera.browser.beta | grep -E "versionName|lastUpda
 
 # 2. Launch + CONTINUOUS capture. Start capture BEFORE launching so nothing
 #    is lost between reproduction and capture; preserve the FULL log and
-#    filter later. The capture must stay running through startup, the
-#    navigation checks (§4), the offline steps (4) and the relaunch (2c) —
-#    the historical v11/v12/v13 failure modes include post-30-second
-#    navigation deaths, so a capture that stops after the first 30 s misses
-#    them.
+#    filter later. Use one continuous capture per RUN. Keep this online
+#    capture running through startup, navigation, relaunch and feature
+#    checks (2a–2d). Save it at 2e before starting another scenario.
+#    Give 4a and 4b separate RUN tags and captures. Start each capture
+#    before that scenario's launch and save it using 2e before clearing
+#    logcat. A 30-second startup sample can miss later navigation crashes.
 adb logcat -c                      # ONLY after the previous run's logs are saved
 adb logcat -v threadtime > v14-$RUN-continuous.log &
 CAPTURE_PID=$!

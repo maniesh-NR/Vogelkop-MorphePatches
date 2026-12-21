@@ -241,8 +241,8 @@ Issue #4.
 
 An independent review (and the Execution 8 audit that followed it) re-inspected
 the live repository, reran all five host regression suites, and simulated
-both merge orders. The corrections below are authoritative; the original
-text is preserved above unchanged for the record.
+both merge orders. The corrections below are authoritative; item 9 above already
+incorporates the corrected count.
 
 1. **Item 9 — consolidated test evidence, updater-suite count.** This report
    listed `test_updater_hardening.py` as "7/7 GREEN". The actual, reproducible
@@ -253,9 +253,8 @@ text is preserved above unchanged for the record.
    honestly report unimplemented features — the AB.7 Estonia URL swap is not
    applied, and only AB.1–AB.4 are registered (AB.5–AB.8 not implemented) —
    and are not passing assertions about implemented functionality. The
-   "7/7" figure (and the PR #6 description line built on it) is corrected
-   to "6 PASS, 2 INFO" everywhere by Execution 8. The suite is GREEN in the
-   honest sense: every enforced assertion passes and the exit code is 0.
+   corrected item 9 table supersedes earlier PR summaries reporting seven
+   passes. All six enforced assertions pass.
 2. **Item 8 — roadmap claims verified.** The statement "No roadmap claim was
    invalidated by this execution" was incomplete.
    `docs/ROADMAP-RECONCILED.md` RD.1 said "No device test has been run for v12

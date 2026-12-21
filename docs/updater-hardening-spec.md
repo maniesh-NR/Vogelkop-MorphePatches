@@ -36,8 +36,8 @@ mapped→mismatch allowed, unmapped→strict SHA-256, case-insensitive) and AB.8
 observations (INFO), 0 FAIL, exit 0**. The two INFO lines honestly report
 unimplemented features (the AB.7 Estonia URL swap is not applied; only
 AB.1–AB.4 are registered, i.e. AB.5–AB.8 are not implemented) and are **not**
-passing assertions about implemented functionality — earlier summaries that
-counted this suite as "7/7" are corrected accordingly.
+passing assertions about implemented functionality. This accounting supersedes
+earlier summaries that reported seven passes.
 
 ---
 
