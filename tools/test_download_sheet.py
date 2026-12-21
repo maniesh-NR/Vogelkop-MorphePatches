@@ -1,0 +1,83 @@
+import re, subprocess as sp, time, sys, pathlib, xml.etree.ElementTree as ET
+label,pkg="dm","com.opera.browser"
+def adb(*args):
+    return sp.check_output(['adb','shell',*map(str,args)],timeout=35,text=True).strip()
+def snap(tag):
+    time.sleep(2)
+    prefix='results/'+label+'-'+str(tag)
+    for i in range(2):
+        try:
+            path='/data/local/tmp/'+label+str(tag)+str(i)+'.xml'
+            adb('uiautomator','dump',path)
+            raw=adb('cat',path)
+            root=ET.fromstring(raw)
+            pathlib.Path(prefix+'.xml').write_text(raw)
+            break
+        except Exception:
+            root=ET.Element('empty')
+    pathlib.Path(prefix+'.png').write_bytes(sp.check_output(['adb','exec-out','screencap','-p'],timeout=15))
+    nodes=list(root.iter('node'))
+    print(label,tag,' | '.join(txt(n) for n in nodes if txt(n))[:420],flush=True)
+    return nodes
+def txt(n):
+    return (n.get('text') or n.get('content-desc') or '').strip().replace('\n',' ').lower()
+def tap(n):
+    a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds')))
+    print('select',txt(n),n.get('resource-id'),n.get('bounds'),flush=True)
+    adb('input','tap',(a+c)//2,(b+d)//2)
+def match(nodes,choices):
+    return next((n for word in choices for n in nodes if txt(n)==word and n.get('enabled')=='true' and n.get('bounds')!='[0,0][0,0]'),None)
+def words(ns): return ' '.join(txt(n) for n in ns)
+
+# On a clean, isolated emulator only. Stop on unexpected consent screens.
+def setup():
+    for i in range(14):
+        ns=snap(i)
+        s=words(ns)
+        n=match(ns,['don’t allow',"don't allow",'deny','reject all','decline all','deny all','do not consent','reject','decline','no thanks','no, thanks','not now','skip','skip setup','maybe later','no, thank you','later','not interested','continue without accepting','continue without consent','use without sharing'])
+        if n is None and 'by using this application' in s and 'terms of service' in s and not any(k in s for k in ['personaliz','consent','partners','usage statistics']):
+            n=match(ns,['next','continue'])
+        if n is None and any(k in s for k in ['personaliz','personalise','collect','sharing','consent','your data','usage data','partners','privacy settings','usage statistics']):
+            n=match(ns,['go to settings','customize','manage','manage options','manage choices','manage preferences','customize settings','privacy settings'])
+            if n is None:
+                toggles=[x for x in ns if x.get('checkable')=='true' and x.get('enabled')=='true' and not x.get('class','').endswith('RadioButton')]
+                on=[x for x in toggles if x.get('checked')=='true']
+                if on: n=on[0]
+                elif toggles: n=match(ns,['save choices','save preferences','save settings','save and continue','confirm choices','confirm my choices'])
+                else: return
+        if n is None: n=match(ns,['start browsing'])
+        if n is None and 'default browser' in s: n=match(ns,['cancel','skip for now'])
+        if n is None: return
+        tap(n)
+
+def choose(ns, prefix):
+    node=next((n for n in ns if txt(n).startswith(prefix)),None)
+    if node is None: raise RuntimeError('Missing '+prefix)
+    tap(node)
+
+setup()
+for i in range(2):
+    adb('am','start','-W','-a','android.intent.action.VIEW','-d',f'http://files.example.org/probe{i}.zip','-p',pkg)
+    time.sleep(4)
+    nodes=snap('file'+str(i))
+    for step in range(4):
+        if 'download with' in words(nodes): break
+        n=match(nodes,['don’t allow',"don't allow",'deny','not now','no thanks','skip','continue to site'])
+        if n is not None: tap(n)
+        nodes=snap('check'+str(i)+'-'+str(step))
+    if i==0:
+        choose(nodes,'download with opera')
+        choose(snap('options'),'adm')
+        choose(snap('confirm'),'remember')
+        nodes=snap('saved')
+        assert 'download with adm' in words(nodes)
+        action=match(nodes,['download','save'])
+        if action is None: raise RuntimeError('Download action unavailable')
+        tap(action)
+        time.sleep(5)
+        snap('fallback')
+    else:
+        choose(nodes,'download with adm')
+        choose(snap('reset'),'reset all sites')
+        assert 'download with opera' in words(snap('cleared'))
+print("PASS Opera download sheet saved and reset")
