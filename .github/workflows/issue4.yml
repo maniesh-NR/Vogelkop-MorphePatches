@@ -1,4 +1,4 @@
-name: Opera 103 Android 16 regression
+name: Opera 103 external downloads on Android 16
 on:
   push:
     branches: ['fix/android16-and-downloads']
@@ -19,10 +19,17 @@ jobs:
           bash tools/build_downloads.sh
           python3 tools/check_startup_superclass.py
           bash tools/build_download_smoke.sh "$GITHUB_WORKSPACE/smoke.apk"
+          # Route only the second manager to our own receiver in a disposable test build.
+          src=extensions/downloads/src/app/template/extension/downloads
+          sed -i 's/"idm.internet.download.manager"/"app.template.extension.downloads"/' "$src/DownloadPolicy.java" tools/DownloadPolicyTest.java
+          bash tools/build_downloads.sh
+          cp patches/src/main/resources/extensions/downloads.mpe receiver-test.mpe
       - uses: actions/upload-artifact@v6
         with:
           name: smoke
-          path: smoke.apk
+          path: |
+            smoke.apk
+            receiver-test.mpe
           retention-days: 1
   android:
     needs: smoke
@@ -112,7 +119,7 @@ jobs:
           adb shell cat /data/local/tmp/ui.xml > "results/$id.xml" || true
           python3 -c 'import re,sys;print(sys.argv[1], re.findall(r"(?:text|content-desc)=\"([^\"]+)\"",open("results/"+sys.argv[1]+".xml").read())[:25])' "$id"
           sleep 5
-          adb shell pidof "$pkg" || echo "No process at 35s"
+          adb shell pidof "$pkg" || echo "No process after launch"
           adb shell dumpsys activity activities |grep -E 'mResumedActivity|topResumedActivity' |head -2 || true
           adb logcat -b crash -d | grep -E 'com.opera.browser|Exception|Error|Caused by|Abort message|libopera.so' |cut -c1-260|head -24 || true
           adb logcat -d |grep -E 'VogelkopDiag|VerifyError|Force finishing activity com.opera.browser' |cut -c1-195|tail -15 || true
@@ -127,7 +134,7 @@ jobs:
           adb uninstall "$pkg"
           SH
           test -s inputs/stock.apk
-      - name: Apply the repaired bundle with the same nine selections
+      - name: Verify Opera fallback and saved external handoff
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
@@ -138,10 +145,12 @@ jobs:
           keytool -genkeypair -alias isolated-test -keystore "$RUNNER_TEMP/test.jks" -storepass test-only -keypass test-only -dname 'CN=Disposable CI Test' -keyalg RSA -keysize 2048 -validity 1
           names='Disable Acceptable Ads whitelist|Disable ad modules|Disable analytics & tracking|Hide broken installation dialog|Ignore browser boot failures|Remove ad & tracking permissions|Remove sponsored Speed Dial|Spoof app signature|Startup diagnostics'
           python3 tools/check_startup_superclass.py
+          cp inputs/receiver-test.mpe patches/src/main/resources/extensions/downloads.mpe
           ./gradlew patchTestApk "-PtestApk=$base/inputs/stock.apk" -PtestPackage=com.opera.browser "-PtestPatchNames=$names|External download manager" "-PtestOut=$RUNNER_TEMP/dm.apk"
           zipalign -f -p 4 "$RUNNER_TEMP/dm.apk" "$RUNNER_TEMP/dm-aligned.apk"
           apksigner sign --v4-signing-enabled false --ks "$RUNNER_TEMP/test.jks" --ks-pass pass:test-only --out inputs/dm.apk "$RUNNER_TEMP/dm-aligned.apk"
           python3 tools/check_startup_superclass.py inputs/dm.apk
+          python3 tools/check_download_hooks.py inputs/dm.apk
           cat > "$RUNNER_TEMP/proxy.py" <<'PY'
           import io,zipfile
           from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
@@ -149,7 +158,7 @@ jobs:
               def log_message(self,*args): pass
               def do_CONNECT(self): self.send_error(403)
               def do_GET(self):
-                  if self.path not in ('http://files.example.org/probe0.zip','http://files.example.org/probe1.zip'):
+                  if self.path not in ('http://files.example.org/probe0.zip','http://files.example.org/probe1.zip','http://files.example.org/probe2.zip','http://files.example.org/probe3.zip'):
                       self.send_error(403)
                       return
                   print('serving',self.path,flush=True)

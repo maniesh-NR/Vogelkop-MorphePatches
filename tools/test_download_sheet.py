@@ -63,7 +63,7 @@ if __name__ == '__main__':
     if not pathlib.Path("results").is_dir() or not __import__("os").environ.get("GITHUB_ACTIONS"):
         raise SystemExit("Use the disposable Android CI workflow")
     setup()
-    for i in range(2):
+    for i in range(4):
         adb('am','start','-W','-a','android.intent.action.VIEW','-d',f'http://files.example.org/probe{i}.zip','-p',pkg)
         time.sleep(5)
         nodes=snap('file'+str(i))
@@ -72,19 +72,43 @@ if __name__ == '__main__':
             n=match(nodes,['don’t allow',"don't allow",'deny','not now','no thanks','skip','continue to site'])
             if n is not None: tap(n)
             nodes=snap('check'+str(i)+'-'+str(step))
-        if i==0:
-            choose(nodes,'download with opera')
-            choose(snap('options'),'adm')
-            choose(snap('confirm'),'remember')
-            nodes=snap('saved')
+        if i == 0:
+            choose(nodes, 'download with opera')
+            choose(snap('options'), 'adm')
+            choose(snap('confirm'), 'remember')
+            nodes = snap('saved')
             assert 'download with adm' in words(nodes)
-            action=match(nodes,['download','save'])
-            if action is None: raise RuntimeError('Download action unavailable')
-            tap(action)
-            time.sleep(5)
-            snap('fallback')
+        elif i == 1:
+            choose(nodes, 'download with adm')
+            choose(snap('options1'), '1dm')
+            choose(snap('confirm1'), 'remember')
+            nodes = snap('changed')
+            assert 'download with 1dm' in words(nodes)
+        elif i == 2:
+            assert 'download with 1dm' in words(nodes)
         else:
-            choose(nodes,'download with adm')
-            choose(snap('reset'),'reset all sites')
+            choose(nodes, 'download with 1dm')
+            choose(snap('reset'), 'reset all sites')
             assert 'download with opera' in words(snap('cleared'))
-    print("PASS Opera download sheet saved and reset")
+            break
+        buttons = [n for n in nodes if txt(n) in ('download', 'save') and
+                   'location' not in n.get('resource-id','') and n.get('enabled') == 'true']
+        print('actions', [(x.get('resource-id'),x.get('bounds')) for x in buttons], flush=True)
+        if len(buttons) != 1:
+            raise RuntimeError('Ambiguous transfer action')
+        tap(buttons[0])
+        time.sleep(6)
+        ns = snap('after'+str(i))
+        if i == 0:
+            file_path = '/sdcard/Download/probe0.zip'
+            print('Fallback file', adb('ls','-l',file_path))
+            import io, zipfile
+            payload = sp.check_output(['adb','exec-out','cat',file_path])
+            assert zipfile.ZipFile(io.BytesIO(payload)).read('demo.txt') == b'local fixture'
+            print('PASS Opera saved local ZIP without ADM',flush=True)
+        else:
+            output = sp.check_output(['adb','logcat','-d','-s','VogelkopReceive'],text=True)
+            print(output, flush=True)
+            assert output.count('PASS probe'+str(i)+'.zip') == 1
+            assert adb('sh','-c',"'test ! -f /sdcard/Download/probe"+str(i)+".zip && echo clear'") == 'clear'
+    print("PASS Opera fallback, receiver, repeat and reset")
