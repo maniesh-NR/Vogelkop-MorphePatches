@@ -55,29 +55,32 @@ def choose(ns, prefix):
     if node is None: raise RuntimeError('Missing '+prefix)
     tap(node)
 
-setup()
-for i in range(2):
-    adb('am','start','-W','-a','android.intent.action.VIEW','-d',f'http://files.example.org/probe{i}.zip','-p',pkg)
-    time.sleep(4)
-    nodes=snap('file'+str(i))
-    for step in range(4):
-        if 'download with' in words(nodes): break
-        n=match(nodes,['don’t allow',"don't allow",'deny','not now','no thanks','skip','continue to site'])
-        if n is not None: tap(n)
-        nodes=snap('check'+str(i)+'-'+str(step))
-    if i==0:
-        choose(nodes,'download with opera')
-        choose(snap('options'),'adm')
-        choose(snap('confirm'),'remember')
-        nodes=snap('saved')
-        assert 'download with adm' in words(nodes)
-        action=match(nodes,['download','save'])
-        if action is None: raise RuntimeError('Download action unavailable')
-        tap(action)
-        time.sleep(5)
-        snap('fallback')
-    else:
-        choose(nodes,'download with adm')
-        choose(snap('reset'),'reset all sites')
-        assert 'download with opera' in words(snap('cleared'))
-print("PASS Opera download sheet saved and reset")
+if __name__ == '__main__':
+    if not pathlib.Path("results").is_dir() or not __import__("os").environ.get("GITHUB_ACTIONS"):
+        raise SystemExit("Use the disposable Android CI workflow")
+    setup()
+    for i in range(2):
+        adb('am','start','-W','-a','android.intent.action.VIEW','-d',f'http://files.example.org/probe{i}.zip','-p',pkg)
+        time.sleep(4)
+        nodes=snap('file'+str(i))
+        for step in range(4):
+            if 'download with' in words(nodes): break
+            n=match(nodes,['don’t allow',"don't allow",'deny','not now','no thanks','skip','continue to site'])
+            if n is not None: tap(n)
+            nodes=snap('check'+str(i)+'-'+str(step))
+        if i==0:
+            choose(nodes,'download with opera')
+            choose(snap('options'),'adm')
+            choose(snap('confirm'),'remember')
+            nodes=snap('saved')
+            assert 'download with adm' in words(nodes)
+            action=match(nodes,['download','save'])
+            if action is None: raise RuntimeError('Download action unavailable')
+            tap(action)
+            time.sleep(5)
+            snap('fallback')
+        else:
+            choose(nodes,'download with adm')
+            choose(snap('reset'),'reset all sites')
+            assert 'download with opera' in words(snap('cleared'))
+    print("PASS Opera download sheet saved and reset")
