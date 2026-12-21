@@ -107,7 +107,7 @@ jobs:
           adb install "inputs/$id.apk"
           adb logcat -c
           adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$pkg" || true
-          sleep 18
+          sleep 14
           adb shell uiautomator dump /data/local/tmp/ui.xml || true
           adb shell cat /data/local/tmp/ui.xml > "results/$id.xml" || true
           python3 -c 'import re,sys;print(sys.argv[1], re.findall(r"(?:text|content-desc)=\"([^\"]+)\"",open("results/"+sys.argv[1]+".xml").read())[:25])' "$id"

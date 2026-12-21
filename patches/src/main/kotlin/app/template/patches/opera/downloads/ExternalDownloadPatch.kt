@@ -1,6 +1,8 @@
 package app.template.patches.opera.downloads
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
 import app.morphe.patcher.patch.*
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -67,13 +69,21 @@ val externalDownloadManager = bytecodePatch(
                 iget-object v0, v5, ${t.sheet}->w:${t.model}
                 iget-object v1, v0, ${t.model}->a:${t.observer}
                 iget-object v2, v0, ${t.model}->t:$ITEM
-                if-eqz v2, :done
+                nop
                 invoke-interface {v2}, $ITEM->getUrl()Ljava/lang/String;
                 move-result-object v2
                 invoke-static {v5, v6, v1, v2}, $EXT->bind(Ljava/lang/Object;Landroid/view/View;Ljava/lang/Object;Ljava/lang/String;)V
-                :done
-                nop
             """.trimIndent())
+            // Bind the null guard in the destination method. A snippet-local label
+            // inserted at this nonzero offset can instead point into the original code.
+            val code = bind.implementation!!
+            val end = code.instructions.lastIndex
+            require(code.instructions[end].opcode == Opcode.RETURN_OBJECT)
+            val guard = insns.lastIndex + 3
+            require(code.instructions[guard].opcode == Opcode.NOP)
+            bind.replaceInstruction(guard, BuilderInstruction21t(
+                Opcode.IF_EQZ, 2, code.newLabelForIndex(end)
+            ))
             matches++
         }
         require(matches == 1) { "Unknown download confirmation layout" }
