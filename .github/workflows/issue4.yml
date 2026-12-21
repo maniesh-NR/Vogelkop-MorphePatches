@@ -1,4 +1,4 @@
-name: Opera 103 external downloads on Android 16
+name: Opera 103 and 105 external downloads on Android 16
 on:
   push:
     branches: ['fix/android16-and-downloads']
@@ -34,6 +34,20 @@ jobs:
   android:
     needs: smoke
     if: success()
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: '103'
+            file: Opera_103_3_5234_91185_Generic_Opera_arm8_LZMA.apk
+            digest: 067c45b8c0a09bca50643210571d2afa51269a1efd483d8cb64c577d984ceb64
+          - version: '105'
+            file: Opera_105_1_5290_92006_Generic_Opera_arm8_LZMA.apk
+            digest: 38188323e0988d9a683eb1d88e5b67353513dfeaf98f3285c1021d70d7d89369
+    env:
+      OPERA_VERSION: ${{ matrix.version }}
+      OPERA_FILE: ${{ matrix.file }}
+      OPERA_DIGEST: ${{ matrix.digest }}
     timeout-minutes: 24
     runs-on: ubuntu-24.04-arm
     steps:
@@ -97,15 +111,15 @@ jobs:
             cat results/download-test.txt
             grep -q "PASS two managers" results/download-test.txt
           fi
-      - name: Confirm launch of Opera-signed ARM64 build
+      - name: Fetch pinned Opera ARM64 input and prepare launch checks
         run: |
           set -euo pipefail
           mkdir -p inputs
-          f=Opera_103_3_5234_91185_Generic_Opera_arm8_LZMA.apk
+          f="$OPERA_FILE"
           for host in get.opera.com/ftp ftp.opera.com; do
-            curl -fLsS --proto '=https' --max-time 180 "https://$host/pub/opera/android/10300/$f" -o inputs/stock.apk && break
+            curl -fLsS --proto '=https' --max-time 180 "https://$host/pub/opera/android/${OPERA_VERSION}00/$f" -o inputs/stock.apk && break
           done
-          echo "067c45b8c0a09bca50643210571d2afa51269a1efd483d8cb64c577d984ceb64  inputs/stock.apk" | sha256sum -c -
+          echo "$OPERA_DIGEST  inputs/stock.apk" | sha256sum -c -
           cat > "$RUNNER_TEMP/launch" <<'SH'
           #!/bin/bash
           set -eu
@@ -147,11 +161,15 @@ jobs:
           keytool -genkeypair -alias isolated-test -keystore "$RUNNER_TEMP/test.jks" -storepass test-only -keypass test-only -dname 'CN=Disposable CI Test' -keyalg RSA -keysize 2048 -validity 1
           names='Disable Acceptable Ads whitelist|Disable ad modules|Disable analytics & tracking|Hide broken installation dialog|Ignore browser boot failures|Remove ad & tracking permissions|Remove sponsored Speed Dial|Spoof app signature|Startup diagnostics'
           python3 tools/check_startup_superclass.py
+          if [ "$OPERA_VERSION" = 105 ]; then
+            # Isolate the experimental save-sheet layout from 103-only patches.
+            names=''
+          fi
           cp inputs/receiver-test.mpe patches/src/main/resources/extensions/downloads.mpe
-          ./gradlew patchTestApk "-PtestApk=$base/inputs/stock.apk" -PtestPackage=com.opera.browser "-PtestPatchNames=$names|External download manager" "-PtestOut=$RUNNER_TEMP/dm.apk"
+          ./gradlew patchTestApk "-PtestApk=$base/inputs/stock.apk" -PtestPackage=com.opera.browser "-PtestPatchNames=${names:+$names|}External download manager" "-PtestOut=$RUNNER_TEMP/dm.apk"
           zipalign -f -p 4 "$RUNNER_TEMP/dm.apk" "$RUNNER_TEMP/dm-aligned.apk"
           apksigner sign --v4-signing-enabled false --ks "$RUNNER_TEMP/test.jks" --ks-pass pass:test-only --out inputs/dm.apk "$RUNNER_TEMP/dm-aligned.apk"
-          python3 tools/check_startup_superclass.py inputs/dm.apk
+          if [ "$OPERA_VERSION" = 103 ]; then python3 tools/check_startup_superclass.py inputs/dm.apk; fi
           python3 tools/check_download_hooks.py inputs/dm.apk
           cat > "$RUNNER_TEMP/proxy.py" <<'PY'
           import io,zipfile
