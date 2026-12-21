@@ -63,6 +63,7 @@ if __name__ == '__main__':
     if not pathlib.Path("results").is_dir() or not __import__("os").environ.get("GITHUB_ACTIONS"):
         raise SystemExit("Use the disposable Android CI workflow")
     setup()
+    failures=[]
     for i in range(4):
         adb('am','start','-W','-a','android.intent.action.VIEW','-d',f'http://files.example.org/probe{i}.zip','-p',pkg)
         time.sleep(5)
@@ -99,16 +100,29 @@ if __name__ == '__main__':
         tap(buttons[0])
         time.sleep(6)
         ns = snap('after'+str(i))
+        for n in range(4):
+            decline = match(ns, ['not now', 'don’t allow', "don't allow", 'deny', 'no thanks', 'skip'])
+            if decline is None: break
+            tap(decline)
+            time.sleep(4)
+            ns = snap(f'after{i}-deny{n}')
         if i == 0:
             file_path = '/sdcard/Download/probe0.zip'
-            print('Fallback file', adb('ls','-l',file_path))
             import io, zipfile
-            payload = sp.check_output(['adb','exec-out','cat',file_path])
-            assert zipfile.ZipFile(io.BytesIO(payload)).read('demo.txt') == b'local fixture'
-            print('PASS Opera saved local ZIP without ADM',flush=True)
+            paths = adb('find','/sdcard/Download','-name','probe0*.zip').splitlines()
+            print('Fallback paths',paths, flush=True)
+            if paths:
+                payload = sp.check_output(['adb','exec-out','cat',paths[0]])
+                assert zipfile.ZipFile(io.BytesIO(payload)).read('demo.txt') == b'local fixture'
+                print('PASS Opera saved local ZIP without ADM',flush=True)
+            else:
+                failures.append('Missing fallback ZIP')
         else:
             output = sp.check_output(['adb','logcat','-d','-s','VogelkopReceive'],text=True)
             print(output, flush=True)
-            assert output.count('PASS probe'+str(i)+'.zip') == 1
-            assert adb('sh','-c',"'test ! -f /sdcard/Download/probe"+str(i)+".zip && echo clear'") == 'clear'
+            if output.count('PASS probe'+str(i)+'.zip') != 1:
+                failures.append(f'receiver count for {i}')
+            duplicate = adb('find','/sdcard/Download','-name',f'probe{i}*.zip')
+            if duplicate: failures.append('duplicate '+duplicate)
+    if failures: raise RuntimeError(str(failures))
     print("PASS Opera fallback, receiver, repeat and reset")

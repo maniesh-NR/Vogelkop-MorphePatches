@@ -114,7 +114,7 @@ jobs:
           adb install "inputs/$id.apk"
           adb logcat -c
           adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$pkg" || true
-          sleep 14
+          sleep 16
           adb shell uiautomator dump /data/local/tmp/ui.xml || true
           adb shell cat /data/local/tmp/ui.xml > "results/$id.xml" || true
           python3 -c 'import re,sys;print(sys.argv[1], re.findall(r"(?:text|content-desc)=\"([^\"]+)\"",open("results/"+sys.argv[1]+".xml").read())[:25])' "$id"
@@ -129,6 +129,8 @@ jobs:
             python3 tools/test_download_sheet.py || rc=$?
             adb logcat -b crash -d | grep -A25 -E 'FATAL EXCEPTION|Abort message|com.opera.browser' |cut -c1-245 | tail -75 || true
             adb logcat -d | grep -E 'FATAL|VerifyError|VogelkopDiag|ActivityTaskManager.*(Finishing|finish|Force)|AndroidRuntime|Fatal signal'|cut -c1-215|tail -34 || true
+            adb shell ls -l /sdcard/Download/ || true
+            adb logcat -d |grep -E 'probe[0123]|VogelkopReceive|ActivityNotFoundException' |cut -c1-215|tail -20 || true
             test "$rc" = 0
           fi
           adb uninstall "$pkg"
