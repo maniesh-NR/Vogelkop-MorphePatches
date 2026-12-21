@@ -15,16 +15,25 @@ jobs:
           persist-credentials: false
       - name: Compile isolated Android fixture
         run: |
+          set -euo pipefail
           bash tools/build_downloads.sh
+          sdk=$(ls -d "$ANDROID_HOME"/platforms/android-*/android.jar |sort -V |tail -1)
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/*|sort -V|tail -1)
+          mkdir classes dex
+          kotlinc -jvm-target 1.8 -Xno-param-assertions -Xno-call-assertions -Xno-receiver-assertions -cp "$sdk" -d classes extensions/extension/src/main/java/app/template/extension/extension/SignatureHookApp.kt
+          "$bt/d8" --release --min-api 26 --lib "$sdk" --output dex classes/app/template/extension/extension/*.class
+          cp dex/classes.dex extension.mpe
           bash tools/build_download_smoke.sh "$GITHUB_WORKSPACE/smoke.apk"
       - uses: actions/upload-artifact@v6
         with:
           name: smoke
-          path: smoke.apk
+          path: |
+            smoke.apk
+            extension.mpe
           retention-days: 1
   android:
     needs: smoke
-    if: always()
+    if: success()
     timeout-minutes: 24
     runs-on: ubuntu-24.04-arm
     steps:
@@ -105,7 +114,11 @@ jobs:
           adb install "inputs/$id.apk"
           adb logcat -c
           adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$pkg" || true
-          sleep 35
+          sleep 30
+          adb shell uiautomator dump /data/local/tmp/ui.xml || true
+          adb shell cat /data/local/tmp/ui.xml > "results/$id.xml" || true
+          python3 -c 'import re,sys;print(sys.argv[1], re.findall(r"(?:text|content-desc)=\"([^\"]+)\"",open("results/"+sys.argv[1]+".xml").read())[:25])' "$id"
+          sleep 5
           adb shell pidof "$pkg" || echo "No process at 35s"
           adb shell dumpsys activity activities |grep -E 'mResumedActivity|topResumedActivity' |head -2 || true
           adb logcat -b crash -d | grep -E 'com.opera.browser|Exception|Error|Caused by|Abort message|libopera.so' |cut -c1-260|head -24 || true
@@ -114,22 +127,25 @@ jobs:
           adb uninstall "$pkg"
           SH
           bash "$RUNNER_TEMP/launch" stock
-      - name: Apply the pinned public v1.3.0 bundle
+      - name: Apply the repaired bundle with the same nine selections
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          curl -fLsS https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/download/v1.3.0/patches-1.3.0.mpp -o patches-1.3.0.mpp
-          echo "ef66f2f2fc8a61a5f77b5218bba4c8d17d0ef0cddbe3044f0793df6bdc3df8f0  patches-1.3.0.mpp" | sha256sum -c -
           export JAVA_HOME="${JAVA_HOME_21_ARM64:-$JAVA_HOME}"
           export PATH="$JAVA_HOME/bin:$PATH"
           base=$PWD
           keytool -genkeypair -alias isolated-test -keystore "$RUNNER_TEMP/test.jks" -storepass test-only -keypass test-only -dname 'CN=Disposable CI Test' -keyalg RSA -keysize 2048 -validity 1
           names='Disable Acceptable Ads whitelist|Disable ad modules|Disable analytics & tracking|Hide broken installation dialog|Ignore browser boot failures|Remove ad & tracking permissions|Remove sponsored Speed Dial|Spoof app signature|Startup diagnostics'
-          ./gradlew patchTestApk "-PtestBundle=$base/patches-1.3.0.mpp" "-PtestApk=$base/inputs/stock.apk" -PtestPackage=com.opera.browser "-PtestPatchNames=$names" "-PtestOut=$RUNNER_TEMP/all.apk"
-          zipalign -f 4 "$RUNNER_TEMP/all.apk" "$RUNNER_TEMP/aligned.apk"
+          cp inputs/extension.mpe patches/src/main/resources/extensions/extension.mpe
+          ./gradlew patchTestApk "-PtestApk=$base/inputs/stock.apk" -PtestPackage=com.opera.browser "-PtestPatchNames=$names" "-PtestOut=$RUNNER_TEMP/all.apk"
+          zipalign -f -p 4 "$RUNNER_TEMP/all.apk" "$RUNNER_TEMP/aligned.apk"
           apksigner sign --v4-signing-enabled false --ks "$RUNNER_TEMP/test.jks" --ks-pass pass:test-only --out inputs/all.apk "$RUNNER_TEMP/aligned.apk"
           bash "$RUNNER_TEMP/launch" all
-          test -s results/stock.pid && test -s results/all.pid
+          ./gradlew patchTestApk "-PtestApk=$base/inputs/stock.apk" -PtestPackage=com.opera.browser "-PtestPatchNames=$names|External download manager" "-PtestOut=$RUNNER_TEMP/dm.apk"
+          zipalign -f -p 4 "$RUNNER_TEMP/dm.apk" "$RUNNER_TEMP/dm-aligned.apk"
+          apksigner sign --v4-signing-enabled false --ks "$RUNNER_TEMP/test.jks" --ks-pass pass:test-only --out inputs/dm.apk "$RUNNER_TEMP/dm-aligned.apk"
+          bash "$RUNNER_TEMP/launch" dm
+          test -s results/stock.pid && test -s results/all.pid && test -s results/dm.pid
       - if: always()
         run: docker rm -f android || true
