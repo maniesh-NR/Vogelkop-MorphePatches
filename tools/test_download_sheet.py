@@ -37,6 +37,10 @@ def setup():
         n=match(ns,['don’t allow',"don't allow",'deny','reject all','decline all','deny all','do not consent','reject','decline','no thanks','no, thanks','not now','skip','skip setup','maybe later','no, thank you','later','not interested','continue without accepting','continue without consent','use without sharing'])
         if n is None and 'by using this application' in s and 'terms of service' in s and not any(k in s for k in ['personaliz','consent','partners','usage statistics']):
             n=match(ns,['next','continue'])
+        if 'data collection' in s and match(ns,['deselect all']) is not None:
+            n=match(ns,['deselect all'])
+        if 'data collection' in s and match(ns,['select all']) is not None and not any(x.get('checked')=='true' for x in ns):
+            n=match(ns,['confirm'])
         if n is None and any(k in s for k in ['personaliz','personalise','collect','sharing','consent','your data','usage data','partners','privacy settings','usage statistics']):
             n=match(ns,['go to settings','customize','manage','manage options','manage choices','manage preferences','customize settings','privacy settings'])
             if n is None:
@@ -45,7 +49,7 @@ def setup():
                 if on: n=on[0]
                 elif toggles: n=match(ns,['save choices','save preferences','save settings','save and continue','confirm choices','confirm my choices'])
                 else: return
-        if n is None: n=match(ns,['start browsing'])
+        if n is None: n=match(ns,['start browsing','skip for now'])
         if n is None and 'default browser' in s: n=match(ns,['cancel','skip for now'])
         if n is None: return
         tap(n)
@@ -61,7 +65,7 @@ if __name__ == '__main__':
     setup()
     for i in range(2):
         adb('am','start','-W','-a','android.intent.action.VIEW','-d',f'http://files.example.org/probe{i}.zip','-p',pkg)
-        time.sleep(4)
+        time.sleep(5)
         nodes=snap('file'+str(i))
         for step in range(4):
             if 'download with' in words(nodes): break

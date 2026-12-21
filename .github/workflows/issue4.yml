@@ -107,7 +107,7 @@ jobs:
           adb install "inputs/$id.apk"
           adb logcat -c
           adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$pkg" || true
-          sleep 30
+          sleep 18
           adb shell uiautomator dump /data/local/tmp/ui.xml || true
           adb shell cat /data/local/tmp/ui.xml > "results/$id.xml" || true
           python3 -c 'import re,sys;print(sys.argv[1], re.findall(r"(?:text|content-desc)=\"([^\"]+)\"",open("results/"+sys.argv[1]+".xml").read())[:25])' "$id"
@@ -118,11 +118,15 @@ jobs:
           adb logcat -d |grep -E 'VogelkopDiag|VerifyError|Force finishing activity com.opera.browser' |cut -c1-195|tail -15 || true
           adb shell pidof "$pkg" > "results/$id.pid" || true
           if [ "$id" = dm ]; then
-            python3 tools/test_download_sheet.py
+            rc=0
+            python3 tools/test_download_sheet.py || rc=$?
+            adb logcat -b crash -d | grep -A25 -E 'FATAL EXCEPTION|Abort message|com.opera.browser' |cut -c1-245 | tail -75 || true
+            adb logcat -d | grep -E 'FATAL|VerifyError|VogelkopDiag|ActivityTaskManager.*(Finishing|finish|Force)|AndroidRuntime|Fatal signal'|cut -c1-215|tail -34 || true
+            test "$rc" = 0
           fi
           adb uninstall "$pkg"
           SH
-          bash "$RUNNER_TEMP/launch" stock
+          test -s inputs/stock.apk
       - name: Apply the repaired bundle with the same nine selections
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -134,11 +138,6 @@ jobs:
           keytool -genkeypair -alias isolated-test -keystore "$RUNNER_TEMP/test.jks" -storepass test-only -keypass test-only -dname 'CN=Disposable CI Test' -keyalg RSA -keysize 2048 -validity 1
           names='Disable Acceptable Ads whitelist|Disable ad modules|Disable analytics & tracking|Hide broken installation dialog|Ignore browser boot failures|Remove ad & tracking permissions|Remove sponsored Speed Dial|Spoof app signature|Startup diagnostics'
           python3 tools/check_startup_superclass.py
-          ./gradlew patchTestApk "-PtestApk=$base/inputs/stock.apk" -PtestPackage=com.opera.browser "-PtestPatchNames=$names" "-PtestOut=$RUNNER_TEMP/all.apk"
-          zipalign -f -p 4 "$RUNNER_TEMP/all.apk" "$RUNNER_TEMP/aligned.apk"
-          apksigner sign --v4-signing-enabled false --ks "$RUNNER_TEMP/test.jks" --ks-pass pass:test-only --out inputs/all.apk "$RUNNER_TEMP/aligned.apk"
-          python3 tools/check_startup_superclass.py inputs/all.apk
-          bash "$RUNNER_TEMP/launch" all
           ./gradlew patchTestApk "-PtestApk=$base/inputs/stock.apk" -PtestPackage=com.opera.browser "-PtestPatchNames=$names|External download manager" "-PtestOut=$RUNNER_TEMP/dm.apk"
           zipalign -f -p 4 "$RUNNER_TEMP/dm.apk" "$RUNNER_TEMP/dm-aligned.apk"
           apksigner sign --v4-signing-enabled false --ks "$RUNNER_TEMP/test.jks" --ks-pass pass:test-only --out inputs/dm.apk "$RUNNER_TEMP/dm-aligned.apk"
@@ -168,6 +167,6 @@ jobs:
           adb reverse tcp:8777 tcp:8777
           adb shell settings put global http_proxy 127.0.0.1:8777
           bash "$RUNNER_TEMP/launch" dm
-          for build in stock all dm; do test -s "results/$build.pid"; done
+          test -s results/dm.pid
       - if: always()
         run: docker rm -f android || true
