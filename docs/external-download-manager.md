@@ -31,3 +31,46 @@ adb shell am start -W -n app.template.extension.downloads/.DownloadSmoke
 adb logcat -d -s VogelkopTest AndroidRuntime
 adb uninstall app.template.extension.downloads
 ```
+
+## Checking installed download managers
+
+Run the offline checks from the repository root with Python 3. The scanner
+accepts an APK or an APKM with a base.apk. It reads binary manifests locally
+and checks the package and version code across splits. It does not verify
+the publisher, install software or access the network.
+
+```sh
+python3 tools/test_manager_apk.py
+python3 tools/check_manager_apk.py /path/to/manager.apkm
+```
+
+1DM 21.0 (30271) has two exported aliases for ACTION_SEND with DEFAULT
+and */*. UrlHandlerBrowser targets BrowserLauncher. UrlHandlerDownloader
+targets Downloader. Either matches text/plain. A package match alone does
+not establish that the downloader received the link.
+
+On a disposable emulator with the real client installed, check the selected
+component before and after completing first-run setup. Repeat for com.dv.adm.
+
+```sh
+adb shell cmd package resolve-activity --brief -a android.intent.action.SEND -t text/plain -p idm.internet.download.manager
+adb shell cmd package resolve-activity --brief -a android.intent.action.SEND -t text/plain -p com.dv.adm
+```
+
+Use an unmodified production package target in the extension for these
+tests. The CI receiver substitution is only for checking the sender.
+For each client, on both Stable versions, use a fresh Opera profile and
+two distinct public ZIP fixtures on the same origin with known checksums.
+
+1. Choose the manager once, remember the site and press Download. Record
+   whether Android asks which activity to use. Confirm that the client's
+   download screen shows the intended URL and filename.
+2. Complete the transfer and compare the file digest. Check for duplicate
+   entries in both apps and the download directory.
+3. Relaunch Opera and repeat with the other ZIP. The saved manager should
+   still be selected. Confirm the second digest and a single transfer.
+4. Switch back to Opera for the site. Verify a native save. Confirm a
+   private tab and a URL with a query string never offer external handoff.
+5. Record the client version, browser build and API level with the results.
+   Treat an unexpected browser screen or a chooser as a separate outcome
+   from a confirmed manager transfer.
