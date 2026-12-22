@@ -53,6 +53,8 @@ jobs:
           echo "$DIGEST  $RUNNER_TEMP/in.apk" | sha256sum -c -
           export JAVA_HOME="${JAVA_HOME_21_ARM64:-$JAVA_HOME}"
           export PATH="$JAVA_HOME/bin:$PATH"
+          # Use upstream Maven endpoints on hosted runners.
+          sed -i '/maven.aliyun.com/d; /mavenLocal()/a\        mavenCentral()' settings.gradle.kts
           ./gradlew patchTestApk "-PtestApk=$RUNNER_TEMP/in.apk" "-PtestPackage=$PKG" "-PtestPatchNames=$PATCHES" "-PtestOut=$RUNNER_TEMP/out.apk"
       - name: Install in an isolated Android environment and test navigation
         run: |
@@ -126,8 +128,8 @@ jobs:
                   adb("uiautomator","dump","/data/local/tmp/test.xml")
                   nodes=list(ET.fromstring(adb("cat","/data/local/tmp/test.xml")).iter("node"))
                   labels=[(x.get("text") or x.get("content-desc") or "").lower().strip() for x in nodes]
-                  print(step,i," ".join(labels)[:310],flush=True)
-                  actions=["don’t allow","don't allow","deny","decline all","reject all","not now","no thanks","skip","deselect all","continue without accepting","use without sharing","manage options","customize settings","start browsing"]
+                  print(step,i," ".join(labels)[:700],flush=True)
+                  actions=["don’t allow","don't allow","deny","decline all","reject all","not now","no thanks","skip","deselect all","continue without accepting","use without sharing","manage options","customize settings","go to settings","manage","customize","manage choices","privacy settings","manage preferences","deny all","reject","decline","skip setup","no, thanks","continue without consent","not interested","no, thank you","start browsing"]
                   screen=" ".join(labels)
                   if "data collection" in screen and "select all" in labels and not any(x.get("checked")=="true" for x in nodes): actions+=["confirm"]
                   if not any(t in screen for t in ["consent","personaliz","share data","usage statistics","partners","data collection"]):
@@ -135,8 +137,13 @@ jobs:
                   if "ok, i accept" in labels and any(n.get("resource-id","").endswith(":id/close_button") for n in nodes) and os.environ["APP"]=="mini" and not any(t in screen for t in ["personaliz","data collection","share data"]):
                       actions.append("ok, i accept")
                   hit=next((x for a in actions for x,l in zip(nodes,labels) if l==a and x.get("enabled")=="true"),None)
+                  if hit is None and any(t in screen for t in ("data collection","collect data","personalized","privacy preferences","consent")):
+                      toggles=[x for x in nodes if x.get('checkable')=='true' and x.get('enabled')=='true' and not x.get('class','').endswith('RadioButton')]
+                      selected=[x for x in toggles if x.get('checked')=='true']
+                      if selected: hit=selected[0]
+                      elif toggles: hit=next((x for x,l in zip(nodes,labels) if l in ("save choices","confirm choices","save settings","confirm","save preferences","save and continue") and x.get("enabled")=="true"),None)
                   if hit is None:
-                      if i in (3,8,15): view(step)
+                      if i in (4,8,12,16): view(step)
                       continue
                   x,y,u,v=map(int,re.findall(r'\d+',hit.get("bounds")))
                   adb("input","tap",(x+u)//2,(y+v)//2)
