@@ -5,6 +5,18 @@ Opera GX) are documented here. Versions follow the tags in this repository;
 each tag matches a GitHub release carrying the compiled `patches-<version>.mpp`
 bundle.
 
+## v1.4.1 — Correct Opera patch compatibility
+
+Ten optional patches now target only the builds whose settings, interface or filter catalog they use. These are Stable 105.1.5290.92006 (APK) and Beta 105.1.5290.91889 (APKM). Older and unknown versions no longer offer those ten options. The remaining 18 entries and all defaults are unchanged.
+
+- Includes the [catalog audit and regression checks](https://github.com/maniesh-NR/Vogelkop-MorphePatches/pull/11) and an interactive 1DM transfer verifier.
+- Use a clean stock input. External downloads remain opt-in and limited to the two listed Stable APK builds.
+- The signing key is unchanged from v1.4.0. Verify the public key and checksums before installing.
+
+### Test coverage
+
+The build and catalog comparison passed. Earlier tests verified two transfers through 1DM using the production extension in a test activity. Direct Stable-to-1DM, a fresh native ARM64 Beta restart and Mini live connectivity remain unverified. ADM compatibility is inferred only. See the [compatibility matrix](https://github.com/maniesh-NR/Vogelkop-MorphePatches/blob/v1.4.1/docs/compatibility-status.md).
+
 ## v1.4.0 — Opera family compatibility and external downloads
 
 - Adds the merged Opera Stable, Beta, Mini and GX compatibility and privacy changes from [#8](https://github.com/maniesh-NR/Vogelkop-MorphePatches/pull/8).
