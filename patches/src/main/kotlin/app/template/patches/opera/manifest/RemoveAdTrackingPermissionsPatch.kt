@@ -7,7 +7,7 @@ import app.template.patches.opera.OPERA_COMPATIBILITY
 import app.template.patches.opera.OPERA_DIRECT_COMPATIBILITY
 import app.template.patches.opera.OPERA_GX_COMPATIBILITY
 import app.template.patches.opera.OPERA_GX_DIRECT_COMPATIBILITY
-import app.template.patches.opera.OPERA_MINI_DIRECT_COMPATIBILITY
+import app.template.patches.opera.MINI_PERMISSIONS_AND_MEASUREMENT
 
 /**
  * Strips ad-profiling and tracking permissions from AndroidManifest.xml, in
@@ -60,7 +60,7 @@ val operaRemoveAdTrackingPermissionsPatch = resourcePatch(
         OPERA_BETA_COMPATIBILITY,
         OPERA_GX_COMPATIBILITY,
         OPERA_GX_DIRECT_COMPATIBILITY,
-        OPERA_MINI_DIRECT_COMPATIBILITY,
+        MINI_PERMISSIONS_AND_MEASUREMENT,
     )
 
     execute {

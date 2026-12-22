@@ -14,7 +14,7 @@ import app.template.patches.opera.OPERA_COMPATIBILITY
 import app.template.patches.opera.OPERA_DIRECT_COMPATIBILITY
 import app.template.patches.opera.OPERA_GX_COMPATIBILITY
 import app.template.patches.opera.OPERA_GX_DIRECT_COMPATIBILITY
-import app.template.patches.opera.OPERA_MINI_DIRECT_COMPATIBILITY
+import app.template.patches.opera.MINI_PERMISSIONS_AND_MEASUREMENT
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction31c
@@ -43,7 +43,7 @@ private fun analyticsPatch(mini: Boolean) = patch(
         "Preserves unrelated URLs and cookie cleanup directives.",
     default = !mini,
 ) {
-    if (mini) compatibleWith(OPERA_MINI_DIRECT_COMPATIBILITY) else compatibleWith(
+    if (mini) compatibleWith(MINI_PERMISSIONS_AND_MEASUREMENT) else compatibleWith(
         OPERA_COMPATIBILITY,
         OPERA_DIRECT_COMPATIBILITY,
         OPERA_BETA_COMPATIBILITY,
@@ -57,6 +57,7 @@ private fun analyticsPatch(mini: Boolean) = patch(
             "app-measurement.com",
             // Google Ads / Doubleclick / IMA (present: stable, beta, GX)
             "googleadservices.com",
+            "mobileads.google.com",
             "doubleclick.net",
             "pagead2.googlesyndication.com",
             "imasdk.googleapis.com",
