@@ -1,8 +1,14 @@
 # Opera compatibility and open issues
 
-Updated 21 December 2026
+Updated 22 December 2026
 
 **[v1.3.1](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.3.1) is the latest published Morphe bundle.** The [published patch list](../patches-list.json) identifies target versions. A listed version can still fail during installation or launch. The custom v14 APK is a separate project track.
+
+## Release and source verification
+
+The [v1.3.1 release](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.3.1) still contains the original five assets. The bundle, sources and Javadoc match the [tagged checksums](https://github.com/maniesh-NR/Vogelkop-MorphePatches/blob/v1.3.1/SHA256SUMS.txt).
+
+[PR #5](https://github.com/maniesh-NR/Vogelkop-MorphePatches/pull/5) and [PR #6](https://github.com/maniesh-NR/Vogelkop-MorphePatches/pull/6) are now on main. The [integrated build](https://github.com/maniesh-NR/Vogelkop-MorphePatches/actions/runs/51020331364) reproduced the tracked catalog with a stale bundle present. The startup inheritance, DOM, register-type and updater reference checks passed. Updater checks covered six assertions. Two observations describe deferred changes.
 
 ## Startup reports
 
@@ -13,7 +19,7 @@ If you encounter either problem, add the relevant version and patch details to t
 
 ## Experimental builds
 
-[Draft PR #8](https://github.com/maniesh-NR/Vogelkop-MorphePatches/pull/8) tests selected patches on newer APKs. These results apply only to those builds on disposable ARM Android environments. They do not resolve the Android 16 report.
+[Draft PR #8](https://github.com/maniesh-NR/Vogelkop-MorphePatches/pull/8) tests selected patches on newer APKs. These results apply only to those builds on disposable ARM Android environments. The Android 16 startup test above used a different version.
 
 | Variant and version | Android 12 | Android 15 |
 |---|---|---|
@@ -24,8 +30,12 @@ If you encounter either problem, add the relevant version and patch details to t
 
 The network test allowed only example.org over HTTPS. Mini showed a connection error. A stock comparison on a network that supports Mini's usual transport is still needed. The Android 12 crashes also need a physical-device comparison.
 
+In the [22 December Android 15 run](https://github.com/maniesh-NR/Vogelkop-MorphePatches/actions/runs/51021966995), all three pinned direct APKs passed their checksum, patch application and installation checks. Stable and GX executed a local page, stored a unique value, then returned the same value after a force-stop and relaunch. Mini showed the Android compatibility warning followed by onboarding. The test could not distinguish the license and optional data prompts reliably, so it stopped before navigation. This run did not retest the Beta split set. The earlier Mini results above are from a separate run.
+
 All four browsers showed ad blocking enabled in successful test sessions. That check alone cannot establish which requests are blocked. On the corrected Mini build, all six optional data-sharing switches were off without manual changes after accepting the mandatory terms. Earlier experimental builds could enable sharing during that step. Avoid testing wallet-related options on any profile with funds or wallet access.
 
-## Feature requests
+## External downloads
 
-[External download managers (#7)](https://github.com/maniesh-NR/Vogelkop-MorphePatches/issues/7) are under consideration. A first version could offer a chooser for public HTTP(S) downloads, keep the built-in downloader as a fallback and avoid forwarding cookies or authorization headers. This feature has not shipped.
+[Draft PR #10](https://github.com/maniesh-NR/Vogelkop-MorphePatches/pull/10) adds an optional per-site manager for public files. The [Android 16 run](https://github.com/maniesh-NR/Vogelkop-MorphePatches/actions/runs/50881600620) tested Stable 103 with nine existing patches plus external downloads and Stable 105 with external downloads alone. Both saved locally when ADM was absent, handed off two distinct ZIP links to a controlled receiver and restored Opera after reset.
+
+1DM 21.0 declares both browser and downloader targets for shared text. The receiver tests do not establish which activity Android selects or whether a real client completes a transfer. Real ADM and 1DM transfers remain open. The published v1.3.1 bundle does not contain this feature.
