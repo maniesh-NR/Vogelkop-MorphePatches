@@ -113,18 +113,25 @@ jobs:
               assert component.startswith(pkg+"/"), component
               print(adb("am","start","-W","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER","-n",component),flush=True)
               time.sleep(24)
+          import secrets
+          marker=secrets.token_hex(12)
           def view(step):
-              pathlib.Path("page/"+step+".html").write_text('<h1>Test '+step+'</h1><script>let n=Number(localStorage.visits||0)+1; localStorage.visits=n; fetch("/seen-'+step+'-"+n)</script>')
+              script=('if (!localStorage.probe) localStorage.probe="'+marker+'";' if step=='cold' else '')
+              script+='fetch("/seen-'+step+'-"+(localStorage.probe||"missing"),{cache:"no-store"})'
+              pathlib.Path("page/seen-"+step+"-"+marker).write_text("OK")
+              pathlib.Path("page/"+step+".html").write_text('<h1>Test '+step+'</h1><script>'+script+'</script>')
               adb("am","start","-W","-a","android.intent.action.VIEW","-d","http://127.0.0.1:8765/"+step+".html","-p",pkg)
           launch()
-          for step,count in [("cold",1),("warm",2)]:
+          for step in ("cold","warm"):
               if step=="warm":
                   adb("am","force-stop",pkg)
                   launch()
               view(step)
               for i in range(20):
                   time.sleep(4)
-                  if f'GET /seen-{step}-{count} HTTP' in pathlib.Path("requests.log").read_text(): break
+                  log=pathlib.Path("requests.log").read_text()
+                  if f'GET /seen-{step}-{marker} HTTP' in log: break
+                  if f'GET /seen-{step}-missing HTTP' in log: raise SystemExit("Page executed but storage was missing on "+step)
                   adb("uiautomator","dump","/data/local/tmp/test.xml")
                   nodes=list(ET.fromstring(adb("cat","/data/local/tmp/test.xml")).iter("node"))
                   labels=[(x.get("text") or x.get("content-desc") or "").lower().strip() for x in nodes]
@@ -134,6 +141,7 @@ jobs:
                   if "data collection" in screen and "select all" in labels and not any(x.get("checked")=="true" for x in nodes): actions+=["confirm"]
                   if not any(t in screen for t in ["consent","personaliz","share data","usage statistics","partners","data collection"]):
                       if any(t in screen for t in ["terms of service","license agreement","quick setup","block annoying ads","save up to 90%","browser tour"]): actions+=["next","continue"]
+                  if "isn't compatible with the latest version of android" in screen: actions.append("ok")
                   if "ok, i accept" in labels and any(n.get("resource-id","").endswith(":id/close_button") for n in nodes) and os.environ["APP"]=="mini" and not any(t in screen for t in ["personaliz","data collection","share data"]):
                       actions.append("ok, i accept")
                   hit=next((x for a in actions for x,l in zip(nodes,labels) if l==a and x.get("enabled")=="true"),None)
@@ -147,11 +155,13 @@ jobs:
                       continue
                   x,y,u,v=map(int,re.findall(r'\d+',hit.get("bounds")))
                   adb("input","tap",(x+u)//2,(y+v)//2)
-              else: raise SystemExit("No confirmed script and storage callback for "+step)
+              else:
+                  print(pathlib.Path("requests.log").read_text()[-1400:])
+                  raise SystemExit("No confirmed script and storage callback for "+step)
               pid=adb("pidof",pkg)
               time.sleep(12)
               assert pid and adb("pidof",pkg)==pid
-              print("PASS",step,"callback and persistent visit count",count)
+              print("PASS",step,"callback with the original local storage marker")
           PY
       - if: always()
         run: docker rm -f android || true
