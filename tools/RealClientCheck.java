@@ -15,6 +15,7 @@ public final class RealClientCheck extends Activity {
         String file = "probe" + index + ".zip";
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(0, 200, 0, 0);
         Object profile = new Object();
         Object sheet = new Object();
         ExternalDownload.profile(profile, false);
