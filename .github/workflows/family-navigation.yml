@@ -40,7 +40,7 @@ jobs:
       DIGEST: ${{ matrix.digest }}
       PATCHES: ${{ matrix.patches }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Verify the official input and apply selected patches
@@ -48,9 +48,10 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          curl -fsSL --retry 2 --max-time 240 --proto '=https' --proto-redir '=https' "$SOURCE" -o "$RUNNER_TEMP/in.apk"
+          curl -w '%{url_effective}\n' -fsSL --retry 2 --max-time 240 --proto '=https' --proto-redir '=https' "$SOURCE" -o "$RUNNER_TEMP/in.apk"
+          sha256sum "$RUNNER_TEMP/in.apk"
           echo "$DIGEST  $RUNNER_TEMP/in.apk" | sha256sum -c -
-          export JAVA_HOME="$JAVA_HOME_21_ARM64"
+          export JAVA_HOME="${JAVA_HOME_21_ARM64:-$JAVA_HOME}"
           export PATH="$JAVA_HOME/bin:$PATH"
           ./gradlew patchTestApk "-PtestApk=$RUNNER_TEMP/in.apk" "-PtestPackage=$PKG" "-PtestPatchNames=$PATCHES" "-PtestOut=$RUNNER_TEMP/out.apk"
       - name: Install in an isolated Android environment and test navigation
