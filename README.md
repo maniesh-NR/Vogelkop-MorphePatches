@@ -141,18 +141,31 @@ applied, JVM heap capped at 2 GB):
 On-device tip: in Morphe Manager's expert settings, raise the patching process
 limit to the maximum (~1280 MB) for headroom and fewer mid-patch kills.
 
+### Official standalone APK pilots
+
+The next compatibility candidate is statically inspected against the official
+Opera stable `105.1.5290.92006`, Opera GX `3.3.19`, and Opera Mini
+`99.8.2254.3041` APKs. These are **experimental**, not verified device targets.
+Mini starts with an ad-permission-only pilot; no Chromium or GX-specific patch
+is enabled for Mini. See [compatibility evidence](docs/official-apk-compatibility.md).
+
 ### Verifying a build yourself
 
-The bundle can be applied to a real APK headlessly on any JVM (this is what the
-release pipeline does before publishing):
+The development driver applies an explicit selection to a real APK headlessly.
+Use a matching stock APK and a new output path; an apply success is not a
+runtime/device result:
 
 ```bash
-./gradlew patchTestApk -PtestApk=/path/to/base.apk -PtestOut=/tmp/patched.apk
+./gradlew patchTestApk -PtestApk=/path/to/base.apk -PtestOut=/tmp/patched.apk \
+  -PtestPackage=com.opera.browser '-PtestPatchNames=Remove ad & tracking permissions'
 ```
 
 The driver reports per-patch success/failure and the peak RSS of the patching
-process. Pass `-PtestPackage=<package>` to only run patches that declare
-compatibility with that app (as Morphe Manager does). On Opera Beta
+process. Both `-PtestPackage=<package>` and `-PtestPatchNames=<name>|<name>`
+are required; names are exact and package-scoped. The driver rejects unknown or
+ambiguous names and writes no APK unless all selected patches report success.
+Use separate output paths for each single-patch and incremental combination test.
+Historical apply results: on Opera Beta
 104.0.5262.91143 and Opera stable 103.3.5234.91185 `base.apk` all seven
 Opera/Beta patches succeed; on Opera GX 3.3.18 the two GX-compatible patches
 succeed.

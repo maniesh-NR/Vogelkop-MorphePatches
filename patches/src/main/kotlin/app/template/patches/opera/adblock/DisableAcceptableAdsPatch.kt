@@ -132,3 +132,17 @@ private val EMPTY_COMPILED_LIST =
     OFA.VERSION = 2
     WHITE = ([])
     """.trimIndent() + "\n"
+
+/** Drop the Site Fixes entries and their settings metadata on the supported builds. */
+@Suppress("unused")
+val disableSiteFixes = resourcePatch(
+    name = "Disable bundled Opera Site Fixes",
+    description = "Remove both bundled Site Fixes entries and their menu record. Does not modify remote updates.",
+    default = false,
+) {
+    compatibleWith(OPERA_DIRECT_COMPATIBILITY, OPERA_BETA_COMPATIBILITY)
+    execute {
+        val file = get("assets/op/abp.manifest")
+        file.writeBytes(withoutSiteFixes(file.readBytes()))
+    }
+}
