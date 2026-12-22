@@ -12,8 +12,8 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
-import app.template.patches.opera.OPERA_BETA_COMPATIBILITY
-import app.template.patches.opera.OPERA_DIRECT_COMPATIBILITY
+import app.template.patches.opera.SNAPSHOT_BETA
+import app.template.patches.opera.SNAPSHOT_STABLE
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.iface.instruction.*
@@ -93,7 +93,7 @@ private fun defaultsPatch(name: String, description: String, keys: Set<String>, 
     description = description,
     default = false,
 ) {
-    compatibleWith(OPERA_DIRECT_COMPATIBILITY, OPERA_BETA_COMPATIBILITY)
+    compatibleWith(SNAPSHOT_STABLE, SNAPSHOT_BETA)
     execute {
         var changed = false
         classDefForEach { cls ->
