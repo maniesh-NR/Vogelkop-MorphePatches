@@ -16,8 +16,8 @@ import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.template.patches.opera.OPERA_DIRECT_COMPATIBILITY
-import app.template.patches.opera.OPERA_BETA_COMPATIBILITY
+import app.template.patches.opera.SNAPSHOT_STABLE
+import app.template.patches.opera.SNAPSHOT_BETA
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21s
 
 private fun Instruction.text() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
@@ -81,7 +81,7 @@ val quietPro = patch(
     description = "Suppress the Pro menu banner subscription and collapse the dedicated VPN Pro banner view. Leaves VPN connections and safety dialogs alone.",
     default = false,
 ) {
-    compatibleWith(OPERA_DIRECT_COMPATIBILITY, OPERA_BETA_COMPATIBILITY)
+    compatibleWith(SNAPSHOT_STABLE, SNAPSHOT_BETA)
     execute {
         var hooks = 0
         classDefForEach { cls ->
@@ -118,7 +118,7 @@ val localAppearance = patch(
     description = "Use bundled wallpaper and icon choices without waiting for points. Leaves account balances and purchase records alone.",
     default = false,
 ) {
-    compatibleWith(OPERA_DIRECT_COMPATIBILITY, OPERA_BETA_COMPATIBILITY)
+    compatibleWith(SNAPSHOT_STABLE, SNAPSHOT_BETA)
     execute {
         val wallpaper = setOf("Lj44;", "Ljx1;", "Lv0n;", "Lwtn;", "Lfxn;", "Lqx1;", "Ls44;", "Lzsn;")
         val found = mutableSetOf<String>()

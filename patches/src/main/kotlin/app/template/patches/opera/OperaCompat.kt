@@ -103,3 +103,21 @@ val OPERA_MINI_DIRECT_COMPATIBILITY = Compatibility(
     appIconColor = 0xFF1B36,
     targets = listOf(AppTarget(version = "99.8.2254.3041", isExperimental = true)),
 )
+
+// These optional changes depend on the exact class layouts or asset catalogs
+// measured on the 105.1 snapshot. Do not inherit the generic wildcard.
+internal val SNAPSHOT_STABLE = Compatibility(
+    name = "Opera Browser",
+    packageName = "com.opera.browser",
+    apkFileType = ApkFileType.APK,
+    appIconColor = 0xFF1B36,
+    targets = listOf(AppTarget(version = "105.1.5290.92006", isExperimental = true)),
+)
+
+internal val SNAPSHOT_BETA = Compatibility(
+    name = "Opera Browser Beta",
+    packageName = "com.opera.browser.beta",
+    apkFileType = ApkFileType.APKM,
+    appIconColor = 0xC15746,
+    targets = listOf(AppTarget(version = "105.1.5290.91889", isExperimental = true)),
+)
