@@ -142,8 +142,16 @@ jobs:
                   if not any(t in screen for t in ["consent","personaliz","share data","usage statistics","partners","data collection"]):
                       if any(t in screen for t in ["terms of service","license agreement","quick setup","block annoying ads","save up to 90%","browser tour"]): actions+=["next","continue"]
                   if "isn't compatible with the latest version of android" in screen: actions.append("ok")
-                  if "ok, i accept" in labels and any(n.get("resource-id","").endswith(":id/close_button") for n in nodes) and os.environ["APP"]=="mini" and not any(t in screen for t in ["personaliz","data collection","share data"]):
-                      actions.append("ok, i accept")
+                  # Mini keeps the underlying sharing screen in the accessibility tree.
+                  # Handle only the pinned build's foreground license sheet.
+                  if os.environ["APP"]=="mini" and "end user license agreement" in screen:
+                      buttons=[x for x,l in zip(nodes,labels) if l=="ok, i accept" and x.get("package")==pkg and x.get("enabled")=="true"]
+                      close=[n for n in nodes if n.get("resource-id","").endswith(":id/close_button") and n.get("package")==pkg]
+                      if len(buttons)!=1 or not close:
+                          print("Mini modal controls",[(l[:45],x.get('resource-id')) for x,l in zip(nodes,labels) if x.get('clickable')=='true'][-18:],flush=True)
+                          raise SystemExit("Unrecognized Mini license dialog")
+                      actions=["ok, i accept"]
+                      print("Mini license sheet identified separately from sharing choices",flush=True)
                   hit=next((x for a in actions for x,l in zip(nodes,labels) if l==a and x.get("enabled")=="true"),None)
                   if hit is None and any(t in screen for t in ("data collection","collect data","personalized","privacy preferences","consent")):
                       toggles=[x for x in nodes if x.get('checkable')=='true' and x.get('enabled')=='true' and not x.get('class','').endswith('RadioButton')]
@@ -151,9 +159,12 @@ jobs:
                       if selected: hit=selected[0]
                       elif toggles: hit=next((x for x,l in zip(nodes,labels) if l in ("save choices","confirm choices","save settings","confirm","save preferences","save and continue") and x.get("enabled")=="true"),None)
                   if hit is None:
+                      if i in (4,10,17):
+                          print("Controls",[(l[:45],x.get("resource-id")) for x,l in zip(nodes,labels) if x.get("clickable")=="true"][-16:],flush=True)
                       if i in (4,8,12,16): view(step)
                       continue
                   x,y,u,v=map(int,re.findall(r'\d+',hit.get("bounds")))
+                  print("Tapped",hit.get("text"),hit.get("resource-id"),flush=True)
                   adb("input","tap",(x+u)//2,(y+v)//2)
               else:
                   print(pathlib.Path("requests.log").read_text()[-1400:])
