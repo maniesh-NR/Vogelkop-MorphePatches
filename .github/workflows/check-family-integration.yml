@@ -1,0 +1,60 @@
+name: Combined Opera source verification
+on:
+  push:
+    branches: [maintenance/check-family-integration]
+    paths: [.github/workflows/check-family-integration.yml]
+permissions:
+  contents: read
+  packages: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Rehearse both merges on the pinned main revision
+        run: |
+          set -euo pipefail
+          git checkout --detach d63dd5b8ca6e7263181ea40e50951eebfe48b04f
+          git config user.name 'CI'
+          git config user.email 'ci@example.invalid'
+          git merge --no-edit --no-ff 7702d956d7363dcedb0316eb4af813904875003b
+          git merge --no-edit --no-ff d89e85a6e97dff93772b79480e6cafde55447aad
+          git diff --check HEAD
+      - name: Check host regressions and rebuilt extensions
+        run: |
+          set -euo pipefail
+          for test in tools/test_{custom_ofa,emulator_startup,inspect_stock_apk,manager_apk,manifest_property_nesting,patch_list_generator,verify_variant_assets}.py sandbox-backup/v14/scripts/test_{miniverify_bo3,updater_hardening}.py; do python3 "$test"; done
+          java tools/DomRemovalJvmTest.java
+          python3 tools/check_startup_superclass.py
+          bash tools/build_downloads.sh
+          git diff --exit-code --stat -- patches/src/main/resources/extensions/downloads.mpe
+      - name: Build the combined catalog and Android bundle
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          sed -i '/maven.aliyun.com/d; /mavenLocal()/a\        mavenCentral()' settings.gradle.kts
+          ./gradlew :patches:generatePatchesList
+          ./gradlew buildAndroid
+          python3 - <<'PY'
+          import pathlib, json, zipfile
+          catalog=json.loads(pathlib.Path("patches-list.json").read_text())
+          entries=catalog["patches"]
+          names=[entry['name'] for entry in entries]
+          assert names.count("External download manager")==1
+          assert not entries[names.index("External download manager")]["default"]
+          print("PASS combined catalog",len(entries),"entries")
+          for path in pathlib.Path("patches/build/libs").glob("patches-*.mpp"):
+              if path.name.endswith(("-sources.mpp","-javadoc.mpp")): continue
+              with zipfile.ZipFile(path) as z:
+                  assert "classes.dex" in z.namelist()
+                  print("PASS Android bundle contains DEX",path.name)
+              break
+          else: raise SystemExit("missing bundle")
+          PY
