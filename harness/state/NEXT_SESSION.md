@@ -1,5 +1,11 @@
 # NEXT_SESSION.md — working memory / handoff
 
+## 2026-12-23 compatibility audit
+
+- v1.4.0 is published at 238fffc. The signed catalog stays at the release version until the next release.
+- Ten experimental patches now target only measured Stable and Beta 105.1 inputs on this branch. The offline Gradle build and full generated catalog check passed. See [audit](../../docs/v1.4.0-audit.md).
+- Native ARM64 Beta restart and direct Stable to 1DM still need device coverage. Check live Mini transport separately. Do not count simulated fixtures as device tests.
+
 ## 2026-12-19 official APK compatibility pilot (separate experimental branch)
 
 - The owner-authorized private stock APK store holds three signed direct

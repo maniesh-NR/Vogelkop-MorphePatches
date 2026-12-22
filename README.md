@@ -43,34 +43,14 @@ different artifacts and must not be confused:
 | **A — Morphe `.mpp` bundle** (the public patch source) | Kotlin patches in `patches/src/main/kotlin/…`, built and released as `patches-<version>.mpp` | **v1.4.0** (28 catalog entries) | **Yes** — add this repo as a Morphe patch source | See the compatibility matrix for tested variants, Android versions and outstanding native ARM checks. |
 | **B — custom universal APK** (historical, in `sandbox-backup/v14/` and the `sandbox-storage` release) | Pre-built, pre-signed Opera Beta APKs with a 44-patch smali set (40 enabled, 4 disabled) | **v14** (sha256 `0bab9fa5…329a1`) | No — these are APKs, not a Morphe source | v14 **pending**; v10 is the last device-proven floor (`44a70d1c…29ecd`). v11/v12/v13 are convicted unbootable. |
 
-**The features in Track B's custom APKs (first-run onboarding skip, ad-block
-defaults, VPN Pro removal, Rewards/eSIM menu removal, icon/wallpaper unlock,
-splash removal, etc.) are NOT in Track A's Morphe bundle.** The Morphe
-bundle's feature set is exactly the 10 patches listed in
-[`patches-list.json`](patches-list.json): the 9 feature patches in the
-"Patches" table below plus *Startup diagnostics*, which is documented in its
-own section below ("If a patched build crashes on launch"). A
-`docs/v1.3.2-ROADMAP.md` wishlist describes
-Track-B features that were planned for the Morphe bundle but were built in
-Track B instead; see [`docs/ROADMAP-RECONCILED.md`](docs/ROADMAP-RECONCILED.md)
-for the full status of every roadmap item.
+The [published catalog](patches-list.json) lists 28 entries, including ten enabled by default across the family. Individual inputs receive a subset. The two Speed Dial entries target different browsers.
 
-### Compatibility claims (evidence-based)
+- [Patch-by-patch input matrix and regression checks](docs/v1.4.0-audit.md)
+- [Device results and known limitations](docs/compatibility-status.md)
+- [Optional changes for the 105.1 builds, Mini and GX](docs/optional-browser-changes.md)
+- [External download manager for Stable](docs/external-download-manager.md)
 
-- **Tested Opera versions:** stable `103.3.5234.91185`, Beta
-  `104.0.5262.91143`, GX `3.3.18`. Patches use structural fingerprints (SQL
-  text, class-name constants, resource-literal names, the `MainLibraryBoot: `
-  log tag) that are expected to survive across builds of the same version
-  family; a `version = null` experimental target lets users try newer
-  versions, but those are **untested**.
-- **A successful fingerprint match is NOT proof of functional compatibility.**
-  It only means the patch found its anchor strings. Runtime behaviour must be
-  verified on a device (the `Startup diagnostics` patch writes a
-  self-reported crash log to `Android/data/<package>/files/vogelkop-diag.log`
-  for exactly this purpose).
-- **Unsupported/untested:** any Opera version other than the three listed
-  above is untested. Patching a Play split bundle requires merging it to a
-  universal APK first (e.g. APKEditor `merge`).
+Use the package, version **and** distribution format to select an input. Wildcard matches are experimental. A successful patch application still requires device checks. For split inputs, keep required feature and configuration splits together. Historical custom APK experiments are tracked separately in [the roadmap](docs/ROADMAP-RECONCILED.md).
 
 ### The `miniverify` register-type gate (Track B)
 
@@ -88,13 +68,15 @@ verification that the result passes ART. This is a known gap (see
 
 ---
 
-## Patches
+## Selected patches
+
+See the [full matrix](docs/v1.4.0-audit.md) for all 28 entries and distribution formats.
 
 | App | Patch | What it does |
 |---|---|---|
 | All three apps | **Disable analytics & tracking** | Rewrites the tracker endpoint constants embedded in the dex to a dead host: 93 constants on stable/beta (Firebase Analytics `app-measurement.com`, Google Ads/Doubleclick/IMA, `pagead2.googlesyndication.com`, Leanplum's `Constants.API_HOST_NAME` static field, and — extended in v1.2.5 from a cross-analysis of community modded builds — the Pangle/TikTok pipeline (`*.pangle.io`, `*.tiktokpangle*`, `*.pglstatp*`, `analytics.tiktok.com`), the Liftoff/Vungle pipeline (`*.ads.vungle.com`), AppsFlyer incl. its Privacy-Sandbox trigger, and Google's crash telemetry on GX: 12 constants there). Firebase infrastructure that features depend on (push notifications, feature flags, GX's internal filter list) is deliberately untouched. |
 | Opera & Opera Beta | **Disable ad modules** | Rewrites the reflective class-name lookups (`com.opera.android.ads.{pangle,mintegral,liftoff}.*ModuleImpl`) to a non-existent class so no third-party ad SDK module is ever instantiated. Safe by construction: the module availability probe (`Lk8;->a0()Z`) wraps the class lookup in try/catch and falls back to a no-op ads provider, exactly like an uninstalled Pangle split. |
-| All three apps | **Remove ad & tracking permissions** | New in v1.2.5, from the modded-APK cross-analysis: removes ad-profiling and tracking permissions from AndroidManifest.xml — Google Privacy Sandbox (`ACCESS_ADSERVICES_AD_ID` / `_ATTRIBUTION` / `_TOPICS`), the Google Advertising ID (`AD_ID`), Play install-referrer attribution (`BIND_GET_INSTALL_REFERRER_SERVICE`), `READ_BASIC_PHONE_STATE` and the Huawei AppGallery telemetry shim (remove-if-present; 5 on stable/beta, 4 on GX). Apps must already tolerate denied runtime permissions, so nothing user-visible breaks. |
+| Stable, Beta, GX and Mini | **Remove ad & tracking permissions** | New in v1.2.5, from the modded-APK cross-analysis: removes ad-profiling and tracking permissions from AndroidManifest.xml — Google Privacy Sandbox (`ACCESS_ADSERVICES_AD_ID` / `_ATTRIBUTION` / `_TOPICS`), the Google Advertising ID (`AD_ID`), Play install-referrer attribution (`BIND_GET_INSTALL_REFERRER_SERVICE`), `READ_BASIC_PHONE_STATE` and the Huawei AppGallery telemetry shim (remove-if-present; 5 on stable/beta, 4 on GX). Mini removes ad-related permissions only. |
 | Opera & Opera Beta | **Ignore browser boot failures** | The Chromium engine ships inside the APK (an 84 MB 32-bit `libopera.so`, kept byte-identical by patching). If its load or start still fails (e.g. x86 hardware without ARM translation), Opera's MainLibraryBoot coordinator announces the failure to the welcome flow, which previously called the now-hidden *broken installation* dialog and then waited forever — the "stuck on the purple splash, black screen after restart" symptom. This patch converts those failure announcements into success notifications so startup always continues. The coordinator and its callback interface are located fully structurally (stable `"MainLibraryBoot: "` log tag). |
 | Opera, Opera Beta & GX | **Spoof app signature** | Presents Opera's original "Opera Software" signing certificate to the app instead of the Morphe key. Since v1.2.3 this works in two independent layers: (1) every signature-reading call site in the app (`PackageManager.getPackageInfo`, `hasSigningCertificate`, `SigningInfo.getApkContentsSigners/…`) is redirected to a bundled extension helper that swaps the certificate in the result — deterministic and reflection-free (ported from the Morphe universal "Spoof signature" pattern, kveld9/MorpheApp lineage); (2) a `PackageInfo.CREATOR` parcel proxy installed from a re-parented Application subclass covers reads that bypass those call sites. The official certificate (SHA-256 `5d6afbf8…b8`) is bundled; an optional `signature` option accepts a custom Base64 DER. Nothing can escape the hook's initializer, and any failure inside the parcel proxy falls back to the untouched parcel. |
 | Opera & Opera Beta | **Hide broken installation dialog** | Neutralizes the modal *"Your app installation appears to be broken. Try to uninstall and reinstall … again."* This dialog is Opera's **crash-recovery nag**, not a signature check — it also appears on unmodified installs after a crash, inside app-cloning tools (dual-space), or on ARM/x86 mismatches. Because a patched build cannot be "fixed" by reinstalling, the patch turns the dialog builder into a no-op and forces the `OperaApplication` broken-installation flag to `false` so startup continues normally. See [`evidence/ANALYSIS.md`](evidence/ANALYSIS.md) §"Broken installation dialog" for the full chain. |
@@ -102,20 +84,11 @@ verification that the result passes ART. This is a known gap (see
 | Opera & Opera Beta | **Disable Acceptable Ads whitelist** | Scans `assets/abp_files/op/`, detects lists that consist *only* of allow directives (`DOCUMENT`/`WHITE.PLAIN`/`WHITE.GLOB` and no `BLACK` section) and replaces them with an empty compiled list under the same file name. Neutralizes the Google/Yandex measurement whitelist and the Taboola/gambling/affiliate whitelist — and any future pure-whitelist list Opera adds. |
 | Opera GX | **Remove sponsored Speed Dial** | Strips sponsored entries (Eneba, Instant Gaming, Amazon and other affiliates routed through `operagx.gg`, or carrying a `realUrl` partner field) from `assets/preloadedTopSites/*.json`, keeping organic tiles like YouTube/Twitch. |
 
-All bytecode patches use **structural fingerprints** (SQL text, class-name
-constants, resource-literal names like `string/welcome_init_failure`, the
-`MainLibraryBoot: ` log tag, framework-stable overrides like `doInBackground`)
-rather than obfuscated class names, so they match across stable, beta and
-different builds of the same version. Each patch fails loudly (instead of
-silently doing nothing) if its targets are missing.
+Most bytecode patches use structural fingerprints. Some optional changes require specific obfuscated classes, register layouts or catalog contents. Check the version pins before applying these changes.
 
 ### About Google Play Protect
 
-Play Protect's *"scan this app"* / lockscreen prompt appears for **every**
-sideloaded APK that is not signed by a known vendor — it is a property of the
-installer, not of these patches, and it cannot be patched away. Scanning or
-bypassing it is safe here: the bundle is open source, and the release assets
-carry an Ed25519 signature (`morphe-signing.pub`) you can verify.
+Keep Play Protect enabled. Verify the signed patch bundle against the published key. A valid patch bundle signature does not authenticate the input APK or the final repackaged app.
 
 ## Memory usage
 
@@ -143,11 +116,8 @@ limit to the maximum (~1280 MB) for headroom and fewer mid-patch kills.
 
 ### Official standalone APK pilots
 
-The next compatibility candidate is statically inspected against the official
-Opera stable `105.1.5290.92006`, Opera GX `3.3.19`, and Opera Mini
-`99.8.2254.3041` APKs. These are **experimental**, not verified device targets.
-Mini starts with an ad-permission-only pilot; no Chromium or GX-specific patch
-is enabled for Mini. See [compatibility evidence](docs/official-apk-compatibility.md).
+Stable 105.1.5290.92006, GX 3.3.19 and Mini 99.8.2254.3041 are experimental standalone targets. Mini has one default permission patch and five optional changes. See [device results](docs/compatibility-status.md) and the [optional settings guide](docs/optional-browser-changes.md).
+
 
 ### Verifying a build yourself
 
@@ -206,7 +176,7 @@ APK patch cannot embed uBlock Origin itself. What these patches do instead:
 
 ## Do Brave Shields or uBlock Origin replace the built-in ad blocker?
 
-Short answer for the three **Android** apps this repo patches: **the engines
+For Stable, Beta and GX, **the engines
 can't be installed, but their filter lists are already inside Opera — turn
 them on.** The built-in blocker stays; these patches remove what no filter
 list can reach.
@@ -253,10 +223,9 @@ delivers.
 | Opera stable (Play) | `base.apk` of the Play bundle, or a merged universal APK (e.g. APKEditor `merge`) | Play builds download the Chromium core at first run; all patched code is in `base.apk`, so patching the base works. |
 | Opera Beta | `base.apk` of the Play bundle (104.0.5262.91143, versionCode 1910404306) | Beta full builds are not on the public CDN. |
 | Opera GX | The XAPK/APKM bundle from APKMirror (3.3.18, versionCode 199) | GX is a WebView-based app (66 MB); no core download involved. |
+| Opera Mini | Direct ARMv7 APK 99.8.2254.3041 | Experimental. Use a clean profile without wallet data. |
 
-No version codes are pinned: there is one release per version per file type,
-and every patch fails loudly (instead of silently doing nothing) if its targets
-are missing.
+Confirm the package and distribution type in the input matrix. Some patches use exact build layouts even when an older catalog lists a wildcard.
 
 ## Importing into Morphe
 

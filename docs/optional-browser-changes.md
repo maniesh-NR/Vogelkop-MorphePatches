@@ -1,6 +1,6 @@
 # Optional browser changes for the 105.1 snapshot
 
-These options are experimental. Use clean, disposable profiles. The existing signed releases do not include these changes. Select each wanted option explicitly in the patcher. Reverting a default in a later build does not erase preferences already saved on the device.
+These options are experimental. Use clean, disposable profiles. The v1.4.0 bundle includes these changes. Use the exact snapshot builds below even if the patcher offers older versions. Select each wanted option explicitly in the patcher. Reverting a default in a later build does not erase preferences already saved on the device.
 
 | Package | Options and scope |
 |---|---|
@@ -38,4 +38,4 @@ Use an extracted Stable or Beta catalog after removing Site Fixes. Merge the gen
 
 ## Review gates
 
-Keep the optional changes separate from release metadata until tested. Validate fresh installs and upgrades, user preference changes, the free VPN, local appearance changes, launcher shortcuts, sports deep links, offline browsing, remote configuration refresh and network behavior on supported hardware. No profile should be used for real transactions during testing.
+Keep optional changes off by default. Validate fresh installs and upgrades, user preference changes, the free VPN, local appearance changes, launcher shortcuts, sports deep links, offline browsing, remote configuration refresh and network behavior on supported hardware. No profile should be used for real transactions during testing.
