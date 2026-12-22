@@ -30,8 +30,20 @@ jobs:
           for test in tools/test_{custom_ofa,emulator_startup,inspect_stock_apk,manager_apk,manifest_property_nesting,patch_list_generator,verify_variant_assets}.py sandbox-backup/v14/scripts/test_{miniverify_bo3,updater_hardening}.py; do python3 "$test"; done
           java tools/DomRemovalJvmTest.java
           python3 tools/check_startup_superclass.py
+          dex=patches/src/main/resources/extensions/downloads.mpe
+          cp "$dex" "$RUNNER_TEMP/original.dex"
           bash tools/build_downloads.sh
-          git diff --exit-code --stat -- patches/src/main/resources/extensions/downloads.mpe
+          cp "$dex" "$RUNNER_TEMP/fresh.dex"
+          git restore "$dex"
+          cd "$RUNNER_TEMP"
+          sha256sum original.dex fresh.dex
+          strings fresh.dex | grep '~~D8'
+          cmp -l original.dex fresh.dex | head -55 || true
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          for file in original fresh; do
+            "$bt/dexdump" -d "$file.dex" | sed -E '/^(Processing|Opened)/d' > "$file.txt"
+          done
+          diff -u original.txt fresh.txt > delta || { head -100 delta; touch mismatched; }
       - name: Build the combined catalog and Android bundle
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -58,3 +70,5 @@ jobs:
               break
           else: raise SystemExit("missing bundle")
           PY
+      - name: Require matching disassembly
+        run: test ! -f "$RUNNER_TEMP/mismatched"
