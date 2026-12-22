@@ -65,19 +65,15 @@ def encode(tables, metadata):
     return bytes(b)
 
 
-def overlay(raw, payload):
-    tables, meta = parse(raw)
-    if [len(t) for t in tables] != [43, 1, 1, 41] or len(meta) != 43 or b"opera_fixes" in raw:
-        raise ValueError("Use the 105.1 catalog with Site Fixes removed")
-    if encode(tables, meta) != raw:
-        raise ValueError("Catalog round-trip failed")
+def add_list(tables, meta, payload, index):
     if not 0 < len(payload) <= 4_000_000:
         raise ValueError("Unexpected compressed size")
     with gzip.GzipFile(fileobj=io.BytesIO(payload)) as src:
         plain = src.read(16_000_001)
     if len(plain) > 16_000_000 or not plain.startswith(b"[default]\n") or b"OFA.VERSION = 2" not in plain.splitlines():
         raise ValueError("Expected a gzip-compressed Opera OFA v2 payload")
-    if not re.search(rb"^BLACK[.](PLAIN|GLOB) = ", plain, re.M):
+    sections = re.findall(rb"^BLACK[.](?:PLAIN|GLOB) = (.*)$", plain, re.M)
+    if not any(section.strip(b" [](){}\t\r,") for section in sections):
         raise ValueError("No compiled network filter section")
     digest = hashlib.sha256(payload).hexdigest().encode("ascii")
     key = b"local_" + digest[:16]
@@ -85,11 +81,46 @@ def overlay(raw, payload):
         raise ValueError("List already in catalog")
     for group in (tables[0], tables[3]):
         group.append((key, digest))
-    meta.append(string(key) + struct.pack(">IIB", 38, 7, 0) + string(b"Local block list") + bytes(10))
+    meta.append(string(key) + struct.pack(">IIB", 38, 7, 0) + string(b"Local block list" if index == 1 else f"Local block list {index}".encode()) + bytes(10))
+    return digest.decode()
+
+
+def overlay_many(raw, payloads):
+    if not 1 <= len(payloads) <= 8:
+        raise ValueError("Supply one to eight lists")
+    tables, meta = parse(raw)
+    if [len(t) for t in tables] != [43, 1, 1, 41] or len(meta) != 43 or b"opera_fixes" in raw:
+        raise ValueError("Use the 105.1 catalog with Site Fixes removed")
+    if encode(tables, meta) != raw:
+        raise ValueError("Catalog round-trip failed")
+    names = [add_list(tables, meta, payload, i) for i, payload in enumerate(payloads, 1)]
     result = encode(tables, meta)
     if parse(result) != (tables, meta):
         raise ValueError("Updated catalog failed verification")
-    return result, digest.decode()
+    return result, names
+
+
+def overlay(raw, payload):
+    result, names = overlay_many(raw, [payload])
+    return result, names[0]
+
+
+def prepare(manifest, paths, output):
+    if not 1 <= len(paths) <= 8:
+        raise ValueError("Supply one to eight lists")
+    payloads = []
+    for path in paths:
+        with path.open("rb") as stream:
+            payloads.append(stream.read(4_000_001))
+    data, names = overlay_many(manifest.read_bytes(), payloads)
+    output.mkdir()
+    folder = output / "assets"
+    (folder / "op").mkdir(parents=True)
+    (folder / "abp_files/op").mkdir(parents=True)
+    (folder / "op/abp.manifest").write_bytes(data)
+    for name, payload in zip(names, payloads):
+        (folder / "abp_files/op" / name).write_bytes(payload)
+    return names
 
 
 def main():
@@ -97,17 +128,11 @@ def main():
     p.add_argument("manifest", type=Path)
     p.add_argument("trusted_ofa_gz", type=Path)
     p.add_argument("new_directory", type=Path)
+    p.add_argument("--extra-list", action="append", type=Path, default=[])
     args = p.parse_args()
-    with args.trusted_ofa_gz.open("rb") as f:
-        payload = f.read(4_000_001)
-    data, name = overlay(args.manifest.read_bytes(), payload)
-    args.new_directory.mkdir()
-    folder = args.new_directory / "assets"
-    (folder / "op").mkdir(parents=True)
-    (folder / "abp_files/op").mkdir(parents=True)
-    (folder / "op/abp.manifest").write_bytes(data)
-    (folder / "abp_files/op" / name).write_bytes(payload)
-    print("Prepared local list", name, "for on-device validation")
+    names = prepare(args.manifest, [args.trusted_ofa_gz, *args.extra_list], args.new_directory)
+    for name in names:
+        print("Prepared local list", name, "for on-device validation")
 
 
 if __name__ == "__main__":

@@ -2,6 +2,8 @@
 
 This experimental patch is off by default. It targets the official ARM64 APKs for Opera Stable 103.3.5234.91185 and 105.1.5290.92006. Available beginning with v1.4.0.
 
+In the v1.5.0 development build, choosing 1DM shows a setup reminder before you save the preference. The sender addresses 1DM's Downloader alias directly. If Android reports the alias missing, it retries once within the same package. A permission denial returns to Opera without retrying. A successful launch cannot confirm a completed download.
+
 ## Using the download sheet
 
 1. Install ADM or 1DM from a trusted source and select **External download manager** when patching Opera.
