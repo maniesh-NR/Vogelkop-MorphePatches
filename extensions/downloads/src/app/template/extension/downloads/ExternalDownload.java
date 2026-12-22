@@ -59,7 +59,9 @@ public final class ExternalDownload {
                 }
                 new AlertDialog.Builder(button.getContext())
                     .setTitle("Always use " + label(ids[i]) + " for " + origin + "?")
-                    .setMessage("Only enable for public files. This shares direct links and filenames when you confirm a download. Even links without a query can contain personal information. No cookies or login headers are sent.")
+                    .setMessage((DownloadPolicy.ONE_DM.equals(ids[i])
+                        ? "Open 1DM and finish setup first. Otherwise it may lose this link.\n\n" : "")
+                        + "Only enable for public files. This shares direct links and filenames when you confirm a download. Even links without a query can contain personal information. No cookies or login headers are sent.")
                     .setNegativeButton(android.R.string.cancel, null)
                     .setPositiveButton("Remember", (dialog, which) -> {
                         prefs().edit().putString(origin, ids[i]).apply();
@@ -117,7 +119,16 @@ public final class ExternalDownload {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             String title = DownloadPolicy.title(filename);
             if (title != null) send.putExtra(Intent.EXTRA_TITLE, title);
-            state.app.startActivity(send);
+            // 1DM also advertises its browser for text/plain.
+            if (DownloadPolicy.ONE_DM.equals(pkg)) {
+                send.setClassName(pkg, "idm.internet.download.manager.UrlHandlerDownloader");
+            }
+            try {
+                state.app.startActivity(send);
+            } catch (ActivityNotFoundException missingAlias) {
+                if (send.getComponent() == null) throw missingAlias;
+                state.app.startActivity(send.setComponent(null).setPackage(pkg));
+            }
             state.sent = true;
             return true;
         } catch (ActivityNotFoundException | SecurityException unavailable) {

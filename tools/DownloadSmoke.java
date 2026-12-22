@@ -12,7 +12,8 @@ import java.util.HashSet;
 
 /** Device fixture. Intercept only this test activity's outbound intents. */
 public final class DownloadSmoke extends Activity {
-    int calls;
+    int calls, attempts;
+    boolean missingAlias;
     Intent sent;
     private void check(boolean pass) {
         if (!pass) throw new AssertionError("Download smoke failed");
@@ -31,7 +32,13 @@ public final class DownloadSmoke extends Activity {
         Object sheet = new Object();
         Context capture = new ContextWrapper(this) {
             @Override public Context getApplicationContext() { return this; }
-            @Override public void startActivity(Intent i) { calls++; sent = i; }
+            @Override public void startActivity(Intent i) {
+                attempts++;
+                if (missingAlias && i.getComponent() != null)
+                    throw new android.content.ActivityNotFoundException();
+                calls++;
+                sent = new Intent(i);
+            }
         };
         LinearLayout view = panel(capture);
         setContentView(view);
@@ -53,10 +60,21 @@ public final class DownloadSmoke extends Activity {
             for (int i = 0; i < 2; i++) {
                 Object next = new Object();
                 ExternalDownload.bind(next,panel(capture),profile,url);
+                boolean one = DownloadPolicy.ONE_DM.equals(pkg);
+                missingAlias = one && i == 1;
+                int previous = attempts;
                 int before = calls;
                 check(ExternalDownload.handoff(next,"public.pdf"));
                 check(ExternalDownload.handoff(next,"public.pdf"));
                 check(calls == before+1 && pkg.equals(sent.getPackage()));
+                check(attempts == previous + (missingAlias ? 2 : 1));
+                if (one && !missingAlias) {
+                    check(pkg.equals(sent.getComponent().getPackageName()));
+                    check("idm.internet.download.manager.UrlHandlerDownloader".equals(
+                        sent.getComponent().getClassName()));
+                } else {
+                    check(sent.getComponent() == null);
+                }
                 check(Intent.ACTION_SEND.equals(sent.getAction()) && "text/plain".equals(sent.getType()));
                 check(sent.getExtras().keySet().equals(new HashSet<>(Arrays.asList(Intent.EXTRA_TITLE, Intent.EXTRA_TEXT))));
                 check(url.equals(sent.getStringExtra(Intent.EXTRA_TEXT)));
