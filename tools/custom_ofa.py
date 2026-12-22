@@ -65,7 +65,7 @@ def encode(tables, metadata):
     return bytes(b)
 
 
-def add_list(tables, meta, payload, index):
+def add_list(tables, meta, payload, index, title=None):
     if not 0 < len(payload) <= 4_000_000:
         raise ValueError("Unexpected compressed size")
     with gzip.GzipFile(fileobj=io.BytesIO(payload)) as src:
@@ -81,11 +81,13 @@ def add_list(tables, meta, payload, index):
         raise ValueError("List already in catalog")
     for group in (tables[0], tables[3]):
         group.append((key, digest))
-    meta.append(string(key) + struct.pack(">IIB", 38, 7, 0) + string(b"Local block list" if index == 1 else f"Local block list {index}".encode()) + bytes(10))
+    meta.append(string(key) + struct.pack(">IIB", 38, 7, 0) + string(title.encode("ascii") if title else b"Local block list" if index == 1 else f"Local block list {index}".encode()) + bytes(10))
     return digest.decode()
 
 
-def overlay_many(raw, payloads):
+def overlay_many(raw, payloads, titles=None):
+    if titles is not None and len(titles) != len(payloads):
+        raise ValueError("Title count mismatch")
     if not 1 <= len(payloads) <= 8:
         raise ValueError("Supply one to eight lists")
     tables, meta = parse(raw)
@@ -93,7 +95,7 @@ def overlay_many(raw, payloads):
         raise ValueError("Use the 105.1 catalog with Site Fixes removed")
     if encode(tables, meta) != raw:
         raise ValueError("Catalog round-trip failed")
-    names = [add_list(tables, meta, payload, i) for i, payload in enumerate(payloads, 1)]
+    names = [add_list(tables, meta, payload, i, titles[i-1] if titles else None) for i, payload in enumerate(payloads, 1)]
     result = encode(tables, meta)
     if parse(result) != (tables, meta):
         raise ValueError("Updated catalog failed verification")
@@ -113,6 +115,11 @@ def prepare(manifest, paths, output):
         with path.open("rb") as stream:
             payloads.append(stream.read(4_000_001))
     data, names = overlay_many(manifest.read_bytes(), payloads)
+    write_overlay(output, data, names, payloads)
+    return names
+
+
+def write_overlay(output, data, names, payloads):
     output.mkdir()
     folder = output / "assets"
     (folder / "op").mkdir(parents=True)
@@ -120,7 +127,6 @@ def prepare(manifest, paths, output):
     (folder / "op/abp.manifest").write_bytes(data)
     for name, payload in zip(names, payloads):
         (folder / "abp_files/op" / name).write_bytes(payload)
-    return names
 
 
 def main():
