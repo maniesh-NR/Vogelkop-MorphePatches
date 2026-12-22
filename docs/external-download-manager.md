@@ -1,6 +1,6 @@
 # External download manager for Opera Stable
 
-This experimental patch is off by default. It targets the official ARM64 APKs for Opera Stable 103.3.5234.91185 and 105.1.5290.92006. The published v1.3.0 bundle predates this feature.
+This experimental patch is off by default. It targets the official ARM64 APKs for Opera Stable 103.3.5234.91185 and 105.1.5290.92006. The published v1.3.1 bundle predates this feature.
 
 ## Using the download sheet
 
@@ -20,7 +20,11 @@ Only use this for public files. The patch cannot tell whether a simple-looking U
 
 ## Development checks
 
-Run `bash tools/build_downloads.sh` with an Android SDK and JDK installed. This runs the URL policy tests and rebuilds the embedded DEX. The Kotlin patch checks the expected class, signatures, register counts and URL read before adding its hooks.
+Use JDK 21, Android SDK Platform 36 and Build Tools 37.0.0. Set `ANDROID_HOME` to the SDK directory and `DOWNLOADS_JAVA_HOME` to the JDK 21 directory if several JDKs are installed. The Java 8 target alone does not fix how javac numbers the generated click handlers.
+
+Run `bash tools/build_downloads.sh --check` from the repository root before packaging. This runs the URL policy tests, builds in a temporary directory, prints both SHA-256 digests and requires a byte-for-byte match against the tracked DEX. It leaves the tracked file untouched on failure. Only use `bash tools/build_downloads.sh` without the flag to regenerate the extension intentionally.
+
+ The Kotlin patch checks the expected class, signatures, register counts and URL read before adding its hooks.
 
 The Android fixture is for a clean emulator with neither manager installed. It captures both targeted intents locally and checks the real missing-activity path, default behavior, repeated handoff, private profiles and reset. It does not use a real account or contact an external server.
 
