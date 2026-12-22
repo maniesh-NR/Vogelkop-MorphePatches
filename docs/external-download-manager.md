@@ -1,13 +1,13 @@
 # External download manager for Opera Stable
 
-This experimental patch is off by default. It targets the official ARM64 APKs for Opera Stable 103.3.5234.91185 and 105.1.5290.92006. The published v1.3.1 bundle predates this feature.
+This experimental patch is off by default. It targets the official ARM64 APKs for Opera Stable 103.3.5234.91185 and 105.1.5290.92006. Available beginning with v1.4.0.
 
 ## Using the download sheet
 
 1. Install ADM or 1DM from a trusted source and select **External download manager** when patching Opera.
 2. Leave Opera's download confirmation enabled. Open a direct public file, such as a PDF or ZIP.
 3. On the save sheet, tap **Download with Opera** and select the manager. Check the site name and tap **Remember** only for public downloads.
-4. Confirm the download as usual. Future eligible downloads from that same scheme and host go to the saved app on confirmation. A different host or scheme keeps its own choice.
+4. Confirm the download as usual. Complete 1DM's first-run setup beforehand. If Android offers both 1DM and 1DM Browser, choose 1DM (Downloader). Future eligible downloads from that same scheme and host go to the saved app on confirmation. A different host or scheme keeps its own choice.
 5. Select **Opera** to restore the built-in downloader for that site or **Reset all sites** to clear all saved choices.
 
 The control is in the download sheet. There is no global Settings page. Silent transfers that skip this sheet are outside the patch.
@@ -78,3 +78,8 @@ two distinct public ZIP fixtures on the same origin with known checksums.
 5. Record the client version, browser build and API level with the results.
    Treat an unexpected browser screen or a chooser as a separate outcome
    from a confirmed manager transfer.
+
+
+## Real 1DM result (22 December 2026)
+
+On Android 16, a test activity containing the exact release DEX sent two different ZIPs to 1DM 21.0. Both were saved once and their contents matched the local fixture. The per-origin preference survived a cold restart. 1DM's first-run setup did not retain the initial URL. Direct Opera integration on native ARM still needs a real-client retest, as the x86 Codespace blocked the ARM Opera builds. ADM compatibility is inferred, with no real ADM transfer tested. See [PR #10](https://github.com/maniesh-NR/Vogelkop-MorphePatches/pull/10).

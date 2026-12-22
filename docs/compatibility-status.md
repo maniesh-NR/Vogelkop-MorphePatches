@@ -1,8 +1,8 @@
 # Opera compatibility and open issues
 
-Updated 22 December 2026
+Updated 23 December 2026
 
-**[v1.3.1](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.3.1) is the latest published Morphe bundle.** The [published patch list](../patches-list.json) identifies target versions. A listed version can still fail during installation or launch. The custom v14 APK is a separate project track.
+**[v1.4.0](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.4.0) is the latest Morphe bundle.** The [published patch list](../patches-list.json) identifies target versions. A listed version can still fail during installation or launch. The custom v14 APK is a separate project track.
 
 ## Release and source verification
 
@@ -19,7 +19,7 @@ If you encounter either problem, add the relevant version and patch details to t
 
 ## Experimental builds
 
-[Draft PR #8](https://github.com/maniesh-NR/Vogelkop-MorphePatches/pull/8) tests selected patches on newer APKs. These results apply only to those builds on disposable ARM Android environments. The Android 16 startup test above used a different version.
+[PR #8](https://github.com/maniesh-NR/Vogelkop-MorphePatches/pull/8) merged selected patches on newer APKs. These results apply only to those builds on disposable ARM Android environments. The Android 16 startup test above used a different version.
 
 | Variant and version | Android 12 | Android 15 |
 |---|---|---|
@@ -36,6 +36,10 @@ All four browsers showed ad blocking enabled in successful test sessions. That c
 
 ## External downloads
 
-[Draft PR #10](https://github.com/maniesh-NR/Vogelkop-MorphePatches/pull/10) adds an optional per-site manager for public files. The [Android 16 run](https://github.com/maniesh-NR/Vogelkop-MorphePatches/actions/runs/50881600620) tested Stable 103 with nine existing patches plus external downloads and Stable 105 with external downloads alone. Both saved locally when ADM was absent, handed off two distinct ZIP links to a controlled receiver and restored Opera after reset.
+[PR #10](https://github.com/maniesh-NR/Vogelkop-MorphePatches/pull/10) adds an optional per-site manager for public files. The [Android 16 run](https://github.com/maniesh-NR/Vogelkop-MorphePatches/actions/runs/50881600620) tested Stable 103 with nine existing patches plus external downloads and Stable 105 with external downloads alone. Both saved locally when ADM was absent, handed off two distinct ZIP links to a controlled receiver and restored Opera after reset.
 
-1DM 21.0 declares both browser and downloader targets for shared text. The receiver tests do not establish which activity Android selects or whether a real client completes a transfer. Real ADM and 1DM transfers remain open. The published v1.3.1 bundle does not contain this feature.
+## Codespaces follow-up (22 December 2026)
+
+Mini 99.8.2254.3041 passed cold and warm local navigation on Android 11 (ARMv7 translation) after onboarding. A unique localStorage value survived a force-stop and relaunch. Beta 105.1.5290.91889 was patched, signed and installed with all 47 splits, but the ARM build refused to run on the x86 host. The emulator did not support a native ARM64 guest. The previous ARM Android 15 test remains the latest successful Beta navigation result.
+
+The exact release download DEX (SHA-256 `a5132c604d3efbad57c7af0d63381b8fe124ad6bdcb70433ac796477c87dfe88`) was loaded by a disposable test activity on Android 16. The actual 1DM 21.0 (30271) client offered two aliases. Choosing 1DM launched UrlHandlerDownloader. After first-run setup, both fixture ZIPs transferred, contained the expected payload and appeared exactly once. The manager preference survived a process restart. Stable 103 crashed in libopera.so and Stable 105 refused the x86 host, so direct Opera-to-1DM remains unverified. ADM compatibility is inferred only. The maintainer accepted these limitations for v1.4.0; fresh native ARM tests remain follow-up work.

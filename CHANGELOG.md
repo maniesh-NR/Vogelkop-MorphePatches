@@ -5,6 +5,28 @@ Opera GX) are documented here. Versions follow the tags in this repository;
 each tag matches a GitHub release carrying the compiled `patches-<version>.mpp`
 bundle.
 
+## v1.4.0 — Opera family compatibility and external downloads
+
+- Adds the merged Opera Stable, Beta, Mini and GX compatibility and privacy changes from [#8](https://github.com/maniesh-NR/Vogelkop-MorphePatches/pull/8).
+- Adds the opt-in external download manager for supported Stable builds from [#10](https://github.com/maniesh-NR/Vogelkop-MorphePatches/pull/10). Choose ADM or 1DM per origin and confirm each download. Public direct links only. No cookies or login headers are sent.
+- 28 catalog entries. Repatch clean stock APKs.
+
+### Verification and limitations
+
+- All combined host checks and the byte-for-byte DEX comparison passed.
+- Stable and GX passed prior Android 15 navigation and restart checks. Mini 99.8 passed a local navigation and restart check on Android 11 in Codespaces.
+- Beta 105.1 previously rendered HTTPS on native ARM Android 15. All 47 splits installed in Codespaces, but the x86 host blocked a fresh ARM restart.
+- Android 16 Stable 103 and 105 previously passed local save, controlled handoff and reset checks. In Codespaces the exact production download DEX handed two ZIPs to real 1DM 21.0; both files contained the expected payload, with no duplicates. Direct Stable-to-1DM tests were blocked by native startup/architecture issues. ADM compatibility is inferred only. Select 1DM in Android's chooser, complete client setup first.
+- See the [compatibility matrix](https://github.com/maniesh-NR/Vogelkop-MorphePatches/blob/main/docs/compatibility-status.md) and [download manager guide](https://github.com/maniesh-NR/Vogelkop-MorphePatches/blob/main/docs/external-download-manager.md).
+
+### Signing key rotation
+
+This release uses a newly rotated public verification key. Existing users may see a new trust prompt. Compare the key with the release's `morphe-signing.pub` and verify `SHA256SUMS.txt` before accepting.
+
+`dmqEQwfRQ5SFBWOwtf6e9GlWEyuP8btMyp/LJ1aG+yU=`
+
+Only patch bundles, their sources, Javadoc, public key and checksums are published. No stock or patched APKs or private signing material are included.
+
 ## v1.3.1 — Android 16 startup hotfix
 
 Fixes #4. The signature hook can now be subclassed by OperaApplication. On Android 16, Opera Stable 103.3.5234.91185 reached the welcome screen and remained in the foreground for 35 seconds with all nine applicable patches. This checks startup only. Repatch a clean Opera APK.

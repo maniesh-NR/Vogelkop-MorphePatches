@@ -4,7 +4,7 @@
 
 # Vogelkop-MorphePatches
 
-> **[v1.3.1 startup hotfix](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.3.1)** fixes the Android 16 launch error in [#4](https://github.com/maniesh-NR/Vogelkop-MorphePatches/issues/4). Repatch a clean APK. The old bundle signing key was exposed and is retired. Verify the [new public key](morphe-signing.pub) before trusting the update. See [compatibility results](docs/compatibility-status.md).
+> **[v1.4.0](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.4.0)** adds Opera family compatibility updates and experimental, opt-in external downloads. Repatch clean stock APKs. The signing key has rotated again, so verify the [public key](morphe-signing.pub) before accepting the new trust prompt. See the [compatibility results](docs/compatibility-status.md) and [external download manager guide](docs/external-download-manager.md).
 
 Morphe patches repository. This project is named after the Vogelkop bowerbird, a
 species of bird that has its males build an elaborate fort made of shiny things
@@ -40,7 +40,7 @@ different artifacts and must not be confused:
 
 | Track | What it is | Latest artifact | Loaded by Morphe Manager? | Device-verified? |
 |---|---|---|---|---|
-| **A — Morphe `.mpp` bundle** (the public patch source) | Kotlin patches in `patches/src/main/kotlin/…`, built and released as `patches-<version>.mpp` | **v1.3.0** (10 patches) | **Yes** — add this repo as a Morphe patch source | No device test since the v1.3.0 rebuild. The v1.2.x lineage was device-tested via the on-host ladder (B0→X2). |
+| **A — Morphe `.mpp` bundle** (the public patch source) | Kotlin patches in `patches/src/main/kotlin/…`, built and released as `patches-<version>.mpp` | **v1.4.0** (28 catalog entries) | **Yes** — add this repo as a Morphe patch source | See the compatibility matrix for tested variants, Android versions and outstanding native ARM checks. |
 | **B — custom universal APK** (historical, in `sandbox-backup/v14/` and the `sandbox-storage` release) | Pre-built, pre-signed Opera Beta APKs with a 44-patch smali set (40 enabled, 4 disabled) | **v14** (sha256 `0bab9fa5…329a1`) | No — these are APKs, not a Morphe source | v14 **pending**; v10 is the last device-proven floor (`44a70d1c…29ecd`). v11/v12/v13 are convicted unbootable. |
 
 **The features in Track B's custom APKs (first-run onboarding skip, ad-block
