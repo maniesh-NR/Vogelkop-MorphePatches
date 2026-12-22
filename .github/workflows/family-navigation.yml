@@ -95,14 +95,21 @@ jobs:
           python3 -m http.server 8765 --directory page --bind 127.0.0.1 >requests.log 2>&1 &
           adb reverse tcp:8765 tcp:8765
           adb shell settings put global animator_duration_scale 0
+          adb shell input keyevent 82
           adb logcat -c
           python3 - <<'PY'
           import os, subprocess, time, pathlib, xml.etree.ElementTree as ET, re
           pkg=os.environ["PKG"]
           def adb(*args):
-              return subprocess.check_output(["adb","shell",*map(str,args)],text=True,timeout=35).strip()
+              result=subprocess.run(["adb","shell",*map(str,args)],text=True,timeout=45,stdout=subprocess.PIPE)
+              if result.returncode:
+                  print(result.stdout,flush=True)
+                  result.check_returncode()
+              return result.stdout.strip()
           def launch():
-              adb("am","start","-W","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER","-p",pkg)
+              component=adb("cmd","package","resolve-activity","--brief","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER","-p",pkg).splitlines()[-1]
+              assert component.startswith(pkg+"/"), component
+              print(adb("am","start","-W","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER","-n",component),flush=True)
               time.sleep(24)
           def view(step):
               pathlib.Path("page/"+step+".html").write_text('<h1>Test '+step+'</h1><script>let n=Number(localStorage.visits||0)+1; localStorage.visits=n; fetch("/seen-'+step+'-"+n)</script>')
