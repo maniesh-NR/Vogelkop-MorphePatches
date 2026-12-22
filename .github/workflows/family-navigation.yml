@@ -19,7 +19,7 @@ jobs:
             image: 15.0.0_64only-latest
             patches: 'Remove ad & tracking permissions|Disable ad modules|Remove sponsored Speed Dial|Disable Acceptable Ads whitelist|Disable analytics & tracking|Quiet suggestions and notification defaults|Quiet promotional defaults|Private usage and suggestion defaults|Enable ad blocking on first use|Disable live scores by default|Disable news feed by default|Disable Rewards by default|Disable bundled Opera Site Fixes|Local appearance without daily check-ins|Hide VPN Pro banners'
           - app: mini
-            url: 'https://download.opera.com/download/get/?download_url=&nothanks=yes&partner=www&product=android+mini'
+            url: 'https://get.opera.com/ftp/pub/opera/android/mini/99.8.2254.3041/operamini-99.8.2254.3041.apk'
             digest: e901f7da2cc293a00e001124e616755ddab4d0ada45eb82d99c5701448b869e0
             pkg: com.opera.mini.native
             image: 15.0.0-latest
@@ -66,18 +66,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y adb apksigner zipalign aapt > /dev/null
           uname -r
-          if ! test -c /dev/ashmem; then
-            test -e "/lib/modules/$(uname -r)/build/Makefile" || sudo apt-get install -y linux-headers-$(uname -r)
-            git init driver
-            git -C driver fetch --depth=1 https://github.com/remote-android/redroid-modules.git refs/pull/23/head
-            test "$(git -C driver rev-parse FETCH_HEAD)" = 1ec533fa82ecb2d34a45141a10fbc7b4d80c1d7a
-            git -C driver checkout FETCH_HEAD -- ashmem
-            (cd driver/ashmem && make -j2)
-            sudo insmod driver/ashmem/ashmem_linux.ko
-          fi
-          test -c /dev/ashmem
           docker network create --internal lab
-          docker run --privileged --network lab --name android -d redroid/redroid:${{ matrix.image }} androidboot.redroid_gpu_mode=guest androidboot.use_memfd=false androidboot.redroid_width=720 androidboot.redroid_height=1280
+          docker run --privileged --network lab --name android -d redroid/redroid:${{ matrix.image }} androidboot.redroid_gpu_mode=guest androidboot.use_memfd=1 androidboot.redroid_width=720 androidboot.redroid_height=1280
           addr="$(docker inspect --format '{{.NetworkSettings.Networks.lab.IPAddress}}' android):5555"
           for i in $(seq 1 36); do
             adb connect "$addr" || true
@@ -135,6 +125,8 @@ jobs:
                   if "data collection" in screen and "select all" in labels and not any(x.get("checked")=="true" for x in nodes): actions+=["confirm"]
                   if not any(t in screen for t in ["consent","personaliz","share data","usage statistics","partners","data collection"]):
                       if any(t in screen for t in ["terms of service","license agreement","quick setup","block annoying ads","save up to 90%","browser tour"]): actions+=["next","continue"]
+                  if "ok, i accept" in labels and any(n.get("resource-id","").endswith(":id/close_button") for n in nodes) and os.environ["APP"]=="mini" and not any(t in screen for t in ["personaliz","data collection","share data"]):
+                      actions.append("ok, i accept")
                   hit=next((x for a in actions for x,l in zip(nodes,labels) if l==a and x.get("enabled")=="true"),None)
                   if hit is None:
                       if i in (3,8,15): view(step)
