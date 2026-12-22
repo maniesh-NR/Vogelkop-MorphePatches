@@ -20,6 +20,9 @@ EXACT = (
     'com.opera.android.ads.liftoff.LiftoffAdsModuleImpl',
     'com.opera.android.ads.mintegral.MintegralAdsModuleImpl',
     'com.opera.android.ads.pangle.PangleAdsModuleImpl',
+    # Required by the Stable save sheet. A string reference alone cannot prove a match.
+    'Lcom/opera/android/downloads/DownloadItem;',
+    'Lcom/opera/android/downloads/DownloadManagerObserver;',
 )
 HOSTS = ('app-measurement.com', 'googleadservices.com', 'doubleclick.net',
          'google-analytics.com', 'api.leanplum.com', 'pangle.io',
