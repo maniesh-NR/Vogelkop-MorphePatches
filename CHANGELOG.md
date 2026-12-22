@@ -5,6 +5,20 @@ Opera GX) are documented here. Versions follow the tags in this repository;
 each tag matches a GitHub release carrying the compiled `patches-<version>.mpp`
 bundle.
 
+## v1.5.0 — 1DM routing and offline filter tools
+
+**Signing key changed since v1.4.1.** Before accepting the update, compare the new Ed25519 public key in Morphe with `jFPhZjkDjMHsuKoiLb1fJagLsAIXo5L+/Pqr8/zL6FE=`. The previous recovery file was unavailable.
+
+- The optional Stable download patch now opens 1DM Downloader directly. Complete 1DM setup first. If its Downloader alias is missing, the patch retries once within 1DM.
+- Prepare up to eight trusted, compiled OFA v2 lists as a local overlay. The tool rejects empty and duplicate lists.
+- Compare new stock APKs against saved Stable, Mini and GX reports. All 28 catalog entries retain their existing targets and defaults.
+
+### Testing and limits
+
+The Android 16 test captured outgoing intents. Fresh real-client transfers, native ARM Stable and Beta navigation, Mini live browsing and on-device filter behavior remain unverified. ADM support is inferred. External downloads remain experimental and Stable-only.
+
+[Setup and test details](https://github.com/maniesh-NR/Vogelkop-MorphePatches/blob/v1.5.0/docs/v1.5.0-testing.md) · [PR #12](https://github.com/maniesh-NR/Vogelkop-MorphePatches/pull/12)
+
 ## v1.4.1 — Correct Opera patch compatibility
 
 Ten optional patches now target only the builds whose settings, interface or filter catalog they use. These are Stable 105.1.5290.92006 (APK) and Beta 105.1.5290.91889 (APKM). Older and unknown versions no longer offer those ten options. The remaining 18 entries and all defaults are unchanged.
