@@ -122,13 +122,30 @@ internal val SNAPSHOT_BETA = Compatibility(
     targets = listOf(AppTarget(version = "105.1.5290.91889", isExperimental = true)),
 )
 
-// The 105.1 direct APK has three boot failure calls. The patch expects two.
+// Stable and Beta 105.1 have three boot failure calls. The patch expects two.
+// Keep all distributions on explicit previously measured versions.
 internal val BOOT_STABLE_APK = Compatibility(
     name = "Opera Browser",
     packageName = "com.opera.browser",
     apkFileType = ApkFileType.APK,
     appIconColor = 0xFF1B36,
     targets = listOf(AppTarget(version = "103.3.5234.91185")),
+)
+
+internal val BOOT_STABLE_APKM = Compatibility(
+    name = "Opera Browser",
+    packageName = "com.opera.browser",
+    apkFileType = ApkFileType.APKM,
+    appIconColor = 0xFF1B36,
+    targets = listOf(AppTarget(version = "103.3.5234.91185")),
+)
+
+internal val BOOT_BETA_APKM = Compatibility(
+    name = "Opera Browser Beta",
+    packageName = "com.opera.browser.beta",
+    apkFileType = ApkFileType.APKM,
+    appIconColor = 0xC15746,
+    targets = listOf(AppTarget(version = "104.0.5262.91143")),
 )
 
 // Only these two Mini patches passed application on both snapshots.
