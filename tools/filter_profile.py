@@ -9,8 +9,15 @@ import zlib
 from custom_ofa import overlay_many, write_overlay
 
 
+def unique_fields(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("Duplicate profile field")
+    return result
+
+
 def build(manifest, profile, output=None):
-    rows = json.loads(profile.read_text(encoding="utf-8"))
+    rows = json.loads(profile.read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
     if not isinstance(rows, list) or not 1 <= len(rows) <= 64:
         raise ValueError("Expected 1 to 64 profile entries")
     seen, titles, payloads = set(), [], []
@@ -24,7 +31,7 @@ def build(manifest, profile, output=None):
         if title.strip().casefold() in seen:
             raise ValueError("Duplicate list name")
         seen.add(title.strip().casefold())
-        if not isinstance(path, str) or not path or Path(path).is_absolute():
+        if not isinstance(path, str) or not path or Path(path).is_absolute() or ".." in Path(path).parts:
             raise ValueError("Expected a relative file name")
         if type(row["enabled"]) is not bool or not isinstance(row["sha256"], str) or not re.fullmatch("[0-9a-f]{64}", row["sha256"]):
             raise ValueError("Expected a Boolean enabled value and lowercase SHA-256")

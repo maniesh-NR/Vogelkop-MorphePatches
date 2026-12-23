@@ -31,9 +31,9 @@ def select(document, package, version):
 
 
 def audit(apk, aapt):
-    output = subprocess.check_output([aapt, "dump", "badging", str(apk.resolve())], text=True)
+    output = subprocess.check_output([aapt, "dump", "badging", str(apk.resolve())], text=True, timeout=60)
     identity = re.search(r"^package: name='([^']+)' .*?versionName='([^']+)'(.*)$", output, re.M)
-    if not identity or "split='" in identity[3]:
+    if not identity or re.search(r"\ssplit=", identity[0]):
         raise ValueError("Expected a standalone APK with a package and version")
     package, version = identity.group(1, 2)
     catalog = json.loads((ROOT / "patches-list.json").read_text())
@@ -53,7 +53,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         report = audit(args.apk, args.aapt)
-    except (ValueError, OSError, subprocess.CalledProcessError, zipfile.BadZipFile) as error:
+    except (ValueError, OSError, subprocess.SubprocessError, zipfile.BadZipFile) as error:
         parser.error(str(error))
     print(json.dumps(report, indent=2))
     raise SystemExit(int(report["needs_review"]))

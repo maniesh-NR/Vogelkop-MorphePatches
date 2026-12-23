@@ -50,3 +50,20 @@ class ProfileTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 build(self.manifest, self.profile, self.out)
             self.assertFalse(self.out.exists())
+
+    def test_duplicate_json_field(self):
+        ambiguous = json.dumps([self.row]).replace('{"name"', '{"enabled": false, "name"')
+        self.profile.write_text(ambiguous)
+        with self.assertRaisesRegex(ValueError, "Duplicate profile field"):
+            build(self.manifest, self.profile, self.out)
+        self.assertFalse(self.out.exists())
+
+    def test_symlink_outside_profile(self):
+        nested = self.root / "nested"
+        nested.mkdir()
+        (nested / "one.gz").symlink_to(self.root / "one.gz")
+        profile = nested / "profile.json"
+        profile.write_text(json.dumps([self.row]))
+        with self.assertRaisesRegex(ValueError, "inside"):
+            build(self.manifest, profile, self.out)
+        self.assertFalse(self.out.exists())

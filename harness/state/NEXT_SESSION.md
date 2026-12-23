@@ -1,5 +1,11 @@
 # NEXT_SESSION.md — working memory / handoff
 
+## 2026-12-23 v1.6.0 development
+
+- v1.5.0 is published at ffb4e778. Keep the signed descriptor and checksums at the published release until a new signing run.
+- See [v1.6.0 checks](../../docs/v1.6.0-testing.md) for the standalone APK audit, target boundaries and named offline OFA profiles.
+- Native ARM64 Stable-to-1DM transfers, Beta restart, live Mini browsing and filter-engine behavior still require device evidence.
+
 ## 2026-12-23 compatibility audit
 
 - v1.4.0 is published at 238fffc. The signed catalog stays at the release version until the next release.
