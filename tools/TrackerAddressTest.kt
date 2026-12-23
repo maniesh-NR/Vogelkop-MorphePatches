@@ -15,5 +15,11 @@ fun main() {
         "https://doubleclick.net.example.org", "https://doubleclick.net@example.org/",
         "https://measurement.invalid/", "https://firebasestorage.googleapis.com"
     )) check(rewrite(s) == s) { s }
-    println("PASS 14 endpoint and preservation checks")
+    val ads = "mobileads.google.com"
+    check(rewriteTrackerAddress(ads, ads) == "measurement.invalid")
+    check(rewriteTrackerAddress("https://mobileads.google.com/path", ads) == "https://measurement.invalid/path")
+    for (s in listOf("https://accounts.google.com", "https://mobileads.google.com.example.org",
+        "https://example.org/?url=mobileads.google.com", "window.open('https://mobileads.google.com')"))
+        check(rewriteTrackerAddress(s, ads) == s)
+    println("PASS endpoint and preservation checks")
 }

@@ -95,7 +95,7 @@ val OPERA_GX_DIRECT_COMPATIBILITY = Compatibility(
     targets = listOf(AppTarget(version = "3.3.19", isExperimental = true)),
 )
 
-/** Opera Mini — official standalone ARMv7 APK; manifest-only pilot. */
+/** Mini settings are pinned to the measured 99.8 layout. */
 val OPERA_MINI_DIRECT_COMPATIBILITY = Compatibility(
     name = "Opera Mini",
     packageName = "com.opera.mini.native",
@@ -120,4 +120,42 @@ internal val SNAPSHOT_BETA = Compatibility(
     apkFileType = ApkFileType.APKM,
     appIconColor = 0xC15746,
     targets = listOf(AppTarget(version = "105.1.5290.91889", isExperimental = true)),
+)
+
+// Stable and Beta 105.1 have three boot failure calls. The patch expects two.
+// Keep all distributions on explicit previously measured versions.
+internal val BOOT_STABLE_APK = Compatibility(
+    name = "Opera Browser",
+    packageName = "com.opera.browser",
+    apkFileType = ApkFileType.APK,
+    appIconColor = 0xFF1B36,
+    targets = listOf(AppTarget(version = "103.3.5234.91185")),
+)
+
+internal val BOOT_STABLE_APKM = Compatibility(
+    name = "Opera Browser",
+    packageName = "com.opera.browser",
+    apkFileType = ApkFileType.APKM,
+    appIconColor = 0xFF1B36,
+    targets = listOf(AppTarget(version = "103.3.5234.91185")),
+)
+
+internal val BOOT_BETA_APKM = Compatibility(
+    name = "Opera Browser Beta",
+    packageName = "com.opera.browser.beta",
+    apkFileType = ApkFileType.APKM,
+    appIconColor = 0xC15746,
+    targets = listOf(AppTarget(version = "104.0.5262.91143")),
+)
+
+// Only these two Mini patches passed application on both snapshots.
+internal val MINI_PERMISSIONS_AND_MEASUREMENT = Compatibility(
+    name = "Opera Mini",
+    packageName = "com.opera.mini.native",
+    apkFileType = ApkFileType.APK,
+    appIconColor = 0xFF1B36,
+    targets = listOf(
+        AppTarget(version = "99.8.2254.3041", isExperimental = true),
+        AppTarget(version = "99.9.2254.3456", isExperimental = true),
+    ),
 )

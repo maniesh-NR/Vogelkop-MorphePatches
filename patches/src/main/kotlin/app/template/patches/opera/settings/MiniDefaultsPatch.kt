@@ -152,13 +152,14 @@ val miniSports = patch(
             if (cls.type != "Lpe10;") return@classDefForEach
             val m = mutableClassDefBy(cls).methods.single { it.name == "<clinit>" }
             val ops = m.implementation!!.instructions.toList()
-            val bool = (ops[1] as ReferenceInstruction).reference as FieldReference
+            val bool = (ops.getOrNull(1) as? ReferenceInstruction)?.reference as? FieldReference
+                ?: throw PatchException("Unknown Mini sports Boolean layout")
             val off = ops.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
                 .first { it.name == "FALSE" && it.definingClass == "Ljava/lang/Boolean;" }
             val flags = ops.mapIndexedNotNull { i, op ->
                 val call = op as? Instruction35c ?: return@mapIndexedNotNull null
                 if (call.registerD != 1 || (call.reference as? MethodReference)?.definingClass != "Lu3x\$a;") return@mapIndexedNotNull null
-                ((ops[i-1] as? ReferenceInstruction)?.reference as? StringReference)?.string
+                ((ops.getOrNull(i-1) as? ReferenceInstruction)?.reference as? StringReference)?.string
             }
             if (flags != listOf("football_available", "football_enabled", "football_odds_huid_extension_present",
                 "sports_scoreboard_enabled", "sports_navigation_shortcut_enabled") ||
