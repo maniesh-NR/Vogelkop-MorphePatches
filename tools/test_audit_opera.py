@@ -1,9 +1,14 @@
+import copy
+import contextlib
+import io
 import json
+import tempfile
+from pathlib import Path
 import unittest
 
 from unittest.mock import patch
 
-from audit_opera import ROOT, audit, select
+from audit_opera import ROOT, audit, main, select
 
 
 class CatalogAudit(unittest.TestCase):
@@ -53,3 +58,42 @@ class CatalogAudit(unittest.TestCase):
         self.assertEqual(set(mini["pinned"]), {"Limit Mini measurement endpoints",
                                                "Remove ad & tracking permissions"})
         self.assertIn("Mini private defaults", mini["excluded"])
+
+
+    def test_invalid_catalog_version_or_structure(self):
+        for bad in ({}, {"patches": []}, {"version": 16}, {"version": "1.6.0", "patches": None}):
+            with self.assertRaises(ValueError):
+                select(bad, "com.opera.gx", "3.3.19")
+        bad = copy.deepcopy(self.catalog)
+        del bad["patches"][0]["compatiblePackages"]
+        with self.assertRaises(ValueError):
+            select(bad, "com.opera.gx", "3.3.19")
+
+    def test_cli_reports_invalid_catalog_without_traceback(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "patches-list.json").write_text('{"patches":[]}')
+            line = "package: name='com.opera.gx' versionCode='1' versionName='3.3.19'"
+            errors = io.StringIO()
+            with patch("audit_opera.ROOT", root), patch("audit_opera.subprocess.check_output", return_value=line), contextlib.redirect_stderr(errors):
+                with self.assertRaises(SystemExit) as result:
+                    main([str(root / "gx.apk")])
+            self.assertEqual(result.exception.code, 2)
+            self.assertIn("Invalid patch catalog version", errors.getvalue())
+            self.assertNotIn("Traceback", errors.getvalue())
+
+    def test_incomplete_comparison_is_rejected(self):
+        line = "package: name='com.opera.gx' versionCode='1' versionName='3.3.19'"
+        with patch("audit_opera.subprocess.check_output", return_value=line), patch("audit_opera.inspect", return_value={}), patch("audit_opera.compare", return_value={}):
+            with self.assertRaisesRegex(ValueError, "Invalid stock comparison"):
+                audit(ROOT / "gx.apk", "aapt")
+
+    def test_boot_patch_targets_are_pinned_by_distribution(self):
+        row = next(row for row in self.catalog["patches"] if row["name"] == "Ignore browser boot failures")
+        actual = {(pkg["packageName"], pkg["apkFileType"]): [t["version"] for t in pkg["targets"]]
+                  for pkg in row["compatiblePackages"]}
+        self.assertEqual(actual, {
+            ("com.opera.browser", "APK"): ["103.3.5234.91185"],
+            ("com.opera.browser", "APKM"): ["103.3.5234.91185"],
+            ("com.opera.browser.beta", "APKM"): ["104.0.5262.91143"],
+        })
