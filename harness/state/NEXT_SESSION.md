@@ -1,5 +1,9 @@
 # NEXT_SESSION.md — working memory / handoff
 
+## 2026-12-26 backup recovery
+
+Use [the harness guide](../README.md) for an existing Git login or [connector-only publication](../README.md#connector-only-sessions). The old sandbox was unavailable. Its 16 tracked mirror files were restored into a dedicated project root. The current manifest covers the filtered files only. Older inventories remain in history. Never use the full scratch workspace as a backup source.
+
 ## 2026-12-26 v1.6.1 stable release
 
 - [v1.6.1](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.6.1) is stable at `f3f175d57fe9d44e84dfcb90f4e3951274bbab23`. The Android bundle signature and four upload hashes passed verification. The companion archives have no embedded signatures.
