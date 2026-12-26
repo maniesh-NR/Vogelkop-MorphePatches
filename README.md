@@ -4,7 +4,7 @@
 
 # Vogelkop-MorphePatches
 
-> **[v1.6.0](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.6.0)** adds standalone APK checks and offline filter profiles. Verify the [rotated signing key](morphe-signing.pub). **Beta 105 phone patching and purple-screen reports remain open.** See [test results and troubleshooting](docs/v1.6.0-testing.md).
+> **[v1.6.1](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.6.1)** improves Beta startup safety and documents Morphe Manager ABI handling. Verify the [new signing key](morphe-signing.pub). **Disable native library stripping for Beta 105; actual ARM-device startup remains unverified.** See [testing notes](docs/v1.6.1-testing.md).
 
 Morphe patches repository. This project is named after the Vogelkop bowerbird, a
 species of bird that has its males build an elaborate fort made of shiny things
