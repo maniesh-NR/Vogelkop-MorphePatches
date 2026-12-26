@@ -11,7 +11,7 @@ others=('Disable Rewards by default' 'Disable bundled Opera Site Fixes' 'Disable
 fail=0
 for i in four defaults all; do
   case $i in four) names=("${a[@]}");; defaults) names=("${core[@]}");; all) names=("${core[@]}" "${others[@]}" "${a[@]}");; esac
-  if "${cmd[@]}" "${names[@]}" > "$D/host161-$i.log" 2>&1; then echo "$i PASS"; else echo "$i FAIL"; tail -8 "$D/host161-$i.log"; fail=1; fi
+  if "${cmd[@]}" "${names[@]}" > "$D/host-$i.log" 2>&1; then echo "$i PASS ($(grep -c '^WARN ' "$D/host-$i.log" || true) warnings)"; else echo "$i FAIL"; tail -8 "$D/host-$i.log"; fail=1; fi
 done
-if "${cmd[@]}" --strip "${a[@]}" > "$D/host161-strip.log" 2>&1; then echo 'strip negative control UNEXPECTED PASS'; fail=1; elif grep -q 'lost the required ARMv7' "$D/host161-strip.log"; then echo 'strip negative control PASS (rejected unsafe APK)'; else echo 'strip negative control FAIL'; tail -8 "$D/host161-strip.log"; fail=1; fi
+if "${cmd[@]}" --strip "${a[@]}" > "$D/host-strip.log" 2>&1; then echo 'strip negative control UNEXPECTED PASS'; fail=1; elif grep -q 'lost the required ARMv7' "$D/host-strip.log"; then echo 'strip negative control PASS (rejected unsafe APK)'; else echo 'strip negative control FAIL'; tail -8 "$D/host-strip.log"; fail=1; fi
 exit "$fail"

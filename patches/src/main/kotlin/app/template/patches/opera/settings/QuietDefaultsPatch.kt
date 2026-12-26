@@ -7,6 +7,7 @@ import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
 import app.morphe.patcher.util.matchAllMethodIndicesForEach
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction22b
+import java.util.logging.Logger
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
@@ -147,7 +148,7 @@ private fun defaultsPatch(name: String, description: String, keys: Set<String>, 
                     method.replaceInstruction(index, BuilderInstruction35c(
                         Opcode.INVOKE_VIRTUAL, 3, call.registerC, call.registerD, zero, 0, 0, call.reference,
                     ))
-                    println("Quiet default $key: v${call.registerE} -> v$zero")
+                    Logger.getLogger("Vogelkop").info("Quiet default $key: v${call.registerE} -> v$zero")
                 }
                 changed = true
             }
@@ -205,7 +206,7 @@ private fun defaultsPatch(name: String, description: String, keys: Set<String>, 
                 writes++
             }
             if (writes != 1) throw PatchException("Expected one trending configuration write, found $writes")
-            println("Retained trending preference during configuration")
+            Logger.getLogger("Vogelkop").info("Retained trending preference during configuration")
         }
     }
 }

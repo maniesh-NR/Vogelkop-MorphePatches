@@ -3,7 +3,7 @@ import pathlib
 import tempfile
 import unittest
 import zipfile
-from test_beta_manager import ENGINE, check_host
+from test_beta_manager import ENGINE, check_host, check_selection
 
 
 class BetaManagerGateTest(unittest.TestCase):
@@ -17,6 +17,20 @@ class BetaManagerGateTest(unittest.TestCase):
                     if p['packageName'] == 'com.opera.browser.beta'
                     for t in p['targets']]
             self.assertEqual(beta, ['104.0.5262.91143'])
+
+    def test_requested_patches_must_each_succeed_once(self):
+        a = {'type': 'patch', 'name': 'a'}
+        b = {'type': 'patch', 'name': 'b'}
+        done = {'type': 'patches_done', 'count': 2}
+        warning = {'type': 'log', 'level': 'WARN', 'message': 'fixture'}
+        check_selection([b, warning, a, done], ['a', 'b'])
+        for events in ([a, done], [a, a, done], [a, b], [a, b, done, done],
+                       [a, b, dict(done, count=1)], [a, b, done, dict(a, type='patch_failed')]):
+            with self.subTest(events=events), self.assertRaises(RuntimeError):
+                check_selection(events, ['a', 'b'])
+        for requested in ([], ['a', 'a']):
+            with self.assertRaises(RuntimeError):
+                check_selection([a, a, done], requested)
 
     def test_success_and_negative_controls(self):
         good = [{'type': 'finished', 'failure': None}]
