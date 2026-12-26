@@ -29,6 +29,20 @@ def engine_digest(apk):
             return hashlib.file_digest(f, 'sha256').hexdigest()
 
 
+def release_defaults(catalog):
+    names = [
+        patch['name'] for patch in catalog['patches']
+        if patch['default'] and any(
+            package['packageName'] == 'com.opera.browser.beta'
+            and any(target['version'] == '105.1.5290.91889' for target in package['targets'])
+            for package in patch.get('compatiblePackages') or []
+        )
+    ]
+    if not names or len(set(names)) != len(names):
+        raise RuntimeError('Expected unique defaults for the exact Beta snapshot')
+    return names
+
+
 def check_selection(events, requested):
     # Manager filters bundle keys before executing. A successful output file
     # alone does not prove all requested patches were present and executed.
@@ -63,8 +77,14 @@ def main():
     p.add_argument('--apkm', type=pathlib.Path, required=True)
     p.add_argument('--bundle', type=pathlib.Path, required=True)
     p.add_argument('--strip', action='store_true', help='Negative control: Manager strips the real engine on a dual-ABI profile')
-    p.add_argument('patches', nargs='+')
+    p.add_argument('--catalog', type=pathlib.Path,
+                   help='Include exact Beta defaults from the matching release patches-list.json')
+    p.add_argument('patches', nargs='*')
     args = p.parse_args()
+    if args.catalog:
+        args.patches = release_defaults(json.loads(args.catalog.read_text())) + args.patches
+    if not args.patches or len(set(args.patches)) != len(args.patches):
+        p.error('Select at least one patch and avoid duplicates with catalog defaults')
     if digest(args.apkm) != APKM_SHA:
         raise RuntimeError('Unexpected stock Beta APKM SHA-256')
     with tempfile.TemporaryDirectory(prefix='beta-manager-') as tmp:

@@ -3,7 +3,7 @@ import pathlib
 import tempfile
 import unittest
 import zipfile
-from test_beta_manager import ENGINE, check_host, check_selection
+from test_beta_manager import ENGINE, check_host, check_selection, release_defaults
 
 
 class BetaManagerGateTest(unittest.TestCase):
@@ -17,6 +17,19 @@ class BetaManagerGateTest(unittest.TestCase):
                     if p['packageName'] == 'com.opera.browser.beta'
                     for t in p['targets']]
             self.assertEqual(beta, ['104.0.5262.91143'])
+
+    def test_catalog_defaults_are_specific_to_beta_105(self):
+        def patch(name, enabled=True, version='105.1.5290.91889', package='com.opera.browser.beta'):
+            return dict(name=name, default=enabled, compatiblePackages=[
+                dict(packageName=package, targets=[dict(version=version)])])
+        good = patch('diagnostics')
+        catalog = dict(patches=[good, patch('optional', False), patch('old', version='104'),
+                                patch('stable', package='com.opera.browser'),
+                                patch('wildcard', version=None)])
+        self.assertEqual(release_defaults(catalog), ['diagnostics'])
+        for patches in ([], [good, good]):
+            with self.assertRaises(RuntimeError):
+                release_defaults(dict(patches=patches))
 
     def test_requested_patches_must_each_succeed_once(self):
         a = {'type': 'patch', 'name': 'a'}

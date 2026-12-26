@@ -2,7 +2,7 @@
 
 ## 2026-12-26 Modal Beta checks
 
-See [Manager and device checks](../../docs/modal-beta-testing.md). Host patching passed with stripping off. Keep ARM startup, browsing and restart open until verified on compatible Android. No signing or release changes.
+See [Manager and device checks](../../docs/modal-beta-testing.md). Manager signed the four-option v1.5.0 output with stripping off. The v1.5.0 host default selections failed on Ignore browser boot failures. Use the matching release catalog for comparisons. Keep ARM startup, browsing and restart open until verified on compatible Android. No signing or release changes.
 
 ## 2026-12-26 backup recovery
 

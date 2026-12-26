@@ -16,6 +16,18 @@ With stripping off, all 21 positive runs retained the stock ARMv7 engine and pas
 
 Manager reports standard output as warnings. All four selected patches completed. The four warnings came from two live score messages, one VPN Pro message and one local appearance message. Ad blocking emitted none. With the two recompiled JVM classes in a development bundle, the same four messages appeared at INFO level and the four-option run had no warnings. This change preserves patch exceptions. The development bundle is for host tests only.
 
+## Release defaults matter
+
+The 17-patch comparison deliberately holds patch names constant. It excludes two old startup hooks. A separate local replay with the same Manager host, stripping off and the default names from each tagged catalog gave different results.
+
+| Bundle | Its own defaults | Defaults plus the four | Startup hooks selected by default |
+| --- | --- | --- | --- |
+| v1.5.0 | Failed (9 requested) | Failed (13 requested) | Hide broken installation dialog and Ignore browser boot failures |
+| v1.6.0 | 8 passed | 12 passed | Hide broken installation dialog |
+| v1.6.1 | 7 passed | 11 passed | Neither |
+
+On v1.5.0, Ignore browser boot failures expected two failure announcements in MainLibraryBoot and found three. The failure reproduced without selecting any of the four optional features. This could explain a patching failure with defaults enabled. It does not identify the cause on a phone without its logs. The Beta 105 exclusion in v1.6.0 avoids this incompatible rewrite. v1.6.1 also preserves the stock installation warning. A boot error must remain visible.
+
 ## Check a Manager export before installing
 
 Run with Python 3.11+ from the repository root. The optional device arguments are read from the intended test device.
@@ -29,12 +41,14 @@ This checks the package, version code, stock manifest flags, engine digest, comp
 
 For the host regression with Java 25, run the following once per release.
 
-    bash tools/test-beta-manager.sh /path/to/manager.apk /path/to/stock.apkm /path/to/bundle.mpp
+    bash tools/test-beta-manager.sh /path/to/manager.apk /path/to/stock.apkm /path/to/bundle.mpp /path/to/patches-list.json
+
+Use the catalog from the matching release tag. Without the fourth argument the script runs only common selections and the stripping control. A historical v1.5.0 run with its catalog must report the two failures above and return nonzero.
 
 ## Android validation
 
-On Android 10 x86_64 in Modal, the official Manager application imported v1.5.0 and recognized the original APKM as build 1910506306. Simple mode recommended Beta 104. Expert mode displayed separate architecture and experimental version warnings. The native library setting defaults to off. The host results above do not establish an Android UI patch result.
+On Android 10 x86_64 in Modal, the official Manager application imported v1.5.0 and recognized the original APKM as build 1910506306. Simple mode recommended Beta 104. Expert mode displayed separate architecture and experimental version warnings. The progress report confirmed that libraries were kept. With only Disable live scores by default, Enable ad blocking on first use, Hide VPN Pro banners and Local appearance without daily check-ins selected, Manager reported 4/4 and signed a 157,055,604-byte APK in 3 minutes 33 seconds. The Android report listed four warnings. A copy exported through the system file picker inside the sandbox passed engine SHA-256, ZIP integrity, 16 KiB alignment and stock manifest checks. No browser startup pass is implied.
 
-The stock app requests 32-bit ARM. The checked Android 10 through 12L default and Google APIs ARM64 emulator images had empty 32-bit ABI lists. Modal did not offer nested virtualization for the workspace. Do not report a successful browser launch from an x86 emulator or from a foreground process alone.
+The stock app requests 32-bit ARM. The 18 checked Android 10 through 16 default and Google APIs ARM64 emulator images had empty 32-bit ABI lists. Modal did not offer nested virtualization for the workspace. Do not report a successful browser launch from an x86 emulator or from a foreground process alone.
 
 On compatible hardware, use an isolated test profile. Launch stock first, finish onboarding, render a known page, force-stop the app, reopen and render another page. Repeat with the Manager export. Keep diagnostic logs private. If the splash persists, compare the first engine error, the installed ABI and the startup diagnostics before changing browser boot behavior.
