@@ -1,5 +1,11 @@
 # NEXT_SESSION.md — working memory / handoff
 
+## 2026-12-26 v1.6.1 stable release
+
+- [v1.6.1](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.6.1) is stable at `f3f175d57fe9d44e84dfcb90f4e3951274bbab23`. The Android bundle signature and four upload hashes passed verification. The companion archives have no embedded signatures.
+- For future releases start with [the signing checklist](../../docs/release-signing.md) and the owner's private recovery README. Preserve the v1.6.1 key. If recovery fails, stop and retain the previous release. Never use an old handoff as authorization to rotate.
+- [Beta 105 limitations](../../docs/v1.6.1-testing.md) remain. Disable Manager's native library stripping for the tested APKM. Real ARM-device startup remains unverified.
+
 ## 2026-12-24 v1.6.0 release
 
 - PR #13 merged. Release metadata uses the rotated public key. See [Beta regression results](../../docs/v1.6.0-testing.md). Obtain redacted Manager and startup errors before changing the four optional hooks. Native checks remain open.

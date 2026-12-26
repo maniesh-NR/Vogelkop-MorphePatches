@@ -43,7 +43,7 @@ different artifacts and must not be confused:
 
 | Track | What it is | Latest artifact | Loaded by Morphe Manager? | Device-verified? |
 |---|---|---|---|---|
-| **A — Morphe `.mpp` bundle** (the public patch source) | Kotlin patches in `patches/src/main/kotlin/…`, built and released as `patches-<version>.mpp` | **v1.6.0** (28 catalog entries) | **Yes** — add this repo as a Morphe patch source | See the compatibility matrix for tested variants, Android versions and outstanding native ARM checks. |
+| **A — Morphe `.mpp` bundle** (the public patch source) | Kotlin patches in `patches/src/main/kotlin/…`, built and released as `patches-<version>.mpp` | **v1.6.1** (28 catalog entries) | **Yes** — add this repo as a Morphe patch source | See the compatibility matrix for tested variants, Android versions and outstanding native ARM checks. |
 | **B — custom universal APK** (historical, in `sandbox-backup/v14/` and the `sandbox-storage` release) | Pre-built, pre-signed Opera Beta APKs with a 44-patch smali set (40 enabled, 4 disabled) | **v14** (sha256 `0bab9fa5…329a1`) | No — these are APKs, not a Morphe source | v14 **pending**; v10 is the last device-proven floor (`44a70d1c…29ecd`). v11/v12/v13 are convicted unbootable. |
 
 The [published catalog](patches-list.json) lists 28 entries, including ten enabled by default across the family. Individual inputs receive a subset. The two Speed Dial entries target different browsers.
@@ -258,19 +258,16 @@ like any other patch bundle.
 
 ### Building the bundle yourself
 
-The Morphe patches Gradle plugin is published on GitHub Packages, so a local
-build needs a GitHub token with `read:packages` access:
+For official builds, follow the [release signing and verification guide](docs/release-signing.md). It covers key continuity, offline signing, verification and resuming an interrupted release.
+
+Use JDK 21 and configure GitHub Packages read access through your build environment. Generate the catalog first. Run `buildAndroid` last because later Gradle tasks can overwrite the Android bundle.
 
 ```bash
-export GITHUB_ACTOR=<your-github-username>
-export GITHUB_TOKEN=<pat-with-read-packages>   # or gpr.user/gpr.key in gradle.properties
-./gradlew buildAndroid                         # → patches/build/libs/patches-*.mpp
-./gradlew generatePatchesList                  # → regenerates patches-list.json
+./gradlew --no-daemon :patches:generatePatchesList
+./gradlew --no-daemon buildAndroid
 ```
 
-`patches-list.json` and `patches-bundle.json` in the repo root are generated
-from the compiled bundle (they are committed by the release pipeline, matching
-upstream conventions).
+Local builds are for testing. The official release needs a verified signature from the existing signing key.
 
 ### Reusing the patches upstream
 
