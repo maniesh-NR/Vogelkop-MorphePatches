@@ -32,6 +32,9 @@ APKs, including the full decompressed partner whitelists.
 
 ---
 
+
+**Beta 105 / Morphe Manager 2.12.0:** Use the complete stock APKM, and turn **Strip unused native libraries** off in Manager expert settings. A dual-ABI profile can otherwise discard the real 32-bit Opera engine while retaining ARM64 placeholders. A device with 32-bit ARM support is required. See [the v1.6.1 test notes](docs/v1.6.1-testing.md). The workaround is verified at APK level, not on a physical phone.
+
 ## Verification & development tracks (read this first)
 
 This repository contains **two distinct development tracks**. They share the
