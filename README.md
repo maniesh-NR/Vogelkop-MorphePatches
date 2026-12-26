@@ -4,7 +4,7 @@
 
 # Vogelkop-MorphePatches
 
-> **[v1.6.0](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.6.0)** adds standalone APK checks and offline filter profiles. Verify the [rotated signing key](morphe-signing.pub). **Beta 105 phone patching and purple-screen reports remain open.** See [test results and troubleshooting](docs/v1.6.0-testing.md).
+> **[v1.6.1](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.6.1)** improves Beta startup safety and documents Morphe Manager ABI handling. Verify the [new signing key](morphe-signing.pub). **Disable native library stripping for Beta 105; actual ARM-device startup remains unverified.** See [testing notes](docs/v1.6.1-testing.md).
 
 Morphe patches repository. This project is named after the Vogelkop bowerbird, a
 species of bird that has its males build an elaborate fort made of shiny things
@@ -31,6 +31,9 @@ Built from a full reverse-engineering pass over **Opera 103.3.5234.91185**,
 APKs, including the full decompressed partner whitelists.
 
 ---
+
+
+**Beta 105 / Morphe Manager 2.12.0:** Use the complete stock APKM, and turn **Strip unused native libraries** off in Manager expert settings. A dual-ABI profile can otherwise discard the real 32-bit Opera engine while retaining ARM64 placeholders. A device with 32-bit ARM support is required. See [the v1.6.1 test notes](docs/v1.6.1-testing.md). The workaround is verified at APK level, not on a physical phone.
 
 ## Verification & development tracks (read this first)
 
