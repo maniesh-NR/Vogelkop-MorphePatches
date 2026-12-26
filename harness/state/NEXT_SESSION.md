@@ -1,5 +1,9 @@
 # NEXT_SESSION.md — working memory / handoff
 
+## 2026-12-26 Modal Beta checks
+
+See [Manager and device checks](../../docs/modal-beta-testing.md). Manager signed the four-option v1.5.0 output with stripping off. The v1.5.0 host default selections failed on Ignore browser boot failures. Use the matching release catalog for comparisons. Keep ARM startup, browsing and restart open until verified on compatible Android. No signing or release changes.
+
 ## 2026-12-26 backup recovery
 
 Use [the harness guide](../README.md) for an existing Git login or [connector-only publication](../README.md#connector-only-sessions). The old sandbox was unavailable. Its 16 tracked mirror files were restored into a dedicated project root. The current manifest covers the filtered files only. Older inventories remain in history. Never use the full scratch workspace as a backup source.
