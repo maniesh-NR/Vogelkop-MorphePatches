@@ -21,7 +21,7 @@ class BetaManagerGateTest(unittest.TestCase):
     def test_catalog_defaults_are_specific_to_beta_105(self):
         def patch(name, enabled=True, version='105.1.5290.91889', package='com.opera.browser.beta'):
             return dict(name=name, default=enabled, compatiblePackages=[
-                dict(packageName=package, targets=[dict(version=version)])])
+                dict(packageName=package, apkFileType='APKM', targets=[dict(version=version)])])
         good = patch('diagnostics')
         catalog = dict(patches=[good, patch('optional', False), patch('old', version='104'),
                                 patch('stable', package='com.opera.browser'),
@@ -37,7 +37,7 @@ class BetaManagerGateTest(unittest.TestCase):
         done = {'type': 'patches_done', 'count': 2}
         warning = {'type': 'log', 'level': 'WARN', 'message': 'fixture'}
         check_selection([b, warning, a, done], ['a', 'b'])
-        for events in ([a, done], [a, a, done], [a, b], [a, b, done, done],
+        for events in ([a, b, done, dict(warning, level='ERROR')], [a, done], [a, a, done], [a, b], [a, b, done, done],
                        [a, b, dict(done, count=1)], [a, b, done, dict(a, type='patch_failed')]):
             with self.subTest(events=events), self.assertRaises(RuntimeError):
                 check_selection(events, ['a', 'b'])

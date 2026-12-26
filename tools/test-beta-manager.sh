@@ -9,17 +9,30 @@ a=('Disable live scores by default' 'Enable ad blocking on first use' 'Hide VPN 
 core=('Disable Acceptable Ads whitelist' 'Disable ad modules' 'Disable analytics & tracking' 'Remove ad & tracking permissions' 'Remove sponsored Speed Dial' 'Spoof app signature' 'Startup diagnostics')
 others=('Disable Rewards by default' 'Disable bundled Opera Site Fixes' 'Disable news feed by default' 'Private usage and suggestion defaults' 'Quiet promotional defaults' 'Quiet suggestions and notification defaults')
 fail=0
-cases=(four common-seven all)
+cases=(0 1 2 3 four common-seven thirteen all)
 if [[ -n ${4:-} ]]; then cases+=(release-defaults release-plus-four); fi
 for i in "${cases[@]}"; do
   case $i in
+    [0-3]) names=("${a[$i]}");;
+    thirteen) names=("${core[@]}" "${others[@]}");;
     four) names=("${a[@]}");;
     common-seven) names=("${core[@]}");;
     all) names=("${core[@]}" "${others[@]}" "${a[@]}");;
     release-defaults) names=(--catalog "$4");;
     release-plus-four) names=(--catalog "$4" "${a[@]}");;
   esac
-  if "${cmd[@]}" "${names[@]}" > "$D/host-$i.log" 2>&1; then echo "$i PASS ($(grep -c '^WARN ' "$D/host-$i.log" || true) warnings)"; else echo "$i FAIL"; tail -8 "$D/host-$i.log"; fail=1; fi
+  if "${cmd[@]}" "${names[@]}" > "$D/host-$i.log" 2>&1; then
+    if grep -E '^WARN(ING)? ' "$D/host-$i.log"; then
+      echo "$i FAIL (unexpected warnings)"
+      fail=1
+    else
+      echo "$i PASS (no warnings)"
+    fi
+  else
+    echo "$i FAIL"
+    tail -8 "$D/host-$i.log"
+    fail=1
+  fi
 done
 if "${cmd[@]}" --strip "${a[@]}" > "$D/host-strip.log" 2>&1; then echo 'strip negative control UNEXPECTED PASS'; fail=1; elif grep -q 'lost the required ARMv7' "$D/host-strip.log"; then echo 'strip negative control PASS (rejected unsafe APK)'; else echo 'strip negative control FAIL'; tail -8 "$D/host-strip.log"; fail=1; fi
 exit "$fail"

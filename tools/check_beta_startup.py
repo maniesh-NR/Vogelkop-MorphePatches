@@ -4,8 +4,11 @@ import hashlib
 import struct
 import zipfile
 
-from check_manager_apk import decode
+from check_manager_apk import manifest
 
+BETA = 'com.opera.browser.beta'
+VERSION = '105.1.5290.91889'
+REPATCH = 'Repatch the complete APKM with Strip unused native libraries off.'
 ENGINE = 'lib/armeabi-v7a/libopera.so'
 ENGINE_SHA = 'bfb962542bf43bf234ccef1bc901712d3f26918a55dea26c75797656f9d189ff'
 
@@ -13,14 +16,21 @@ ENGINE_SHA = 'bfb962542bf43bf234ccef1bc901712d3f26918a55dea26c75797656f9d189ff'
 def check_device(primary, abis32, sdk):
     if sdk < 29:
         raise RuntimeError('This Beta requires Android 10 or newer')
+    if primary == 'arm64-v8a' and 'armeabi-v7a' not in abis32.split(','):
+        raise RuntimeError('This build needs 32-bit ARM support. Changing the stripping setting cannot add it.')
     if primary not in ('armeabi-v7a', 'arm64-v8a') or 'armeabi-v7a' not in abis32.split(','):
         raise RuntimeError('Use native ARM Android with 32-bit ARM support for this Beta')
 
 
 def check_manifest(root):
-    if (root.get('package'), root.get('versionCode')) != ('com.opera.browser.beta', '1910506306'):
+    if (root.tag != 'manifest' or root.get('package') != BETA or
+            root.get('versionName') != VERSION or root.get('versionCode') != '1910506306'):
         raise RuntimeError('Expected Opera Beta 105.1.5290.91889')
+    if root.get('split') or root.get('requiredSplitTypes') or len(root.findall('application')) != 1:
+        raise RuntimeError('Expected a merged export with no required splits. ' + REPATCH)
     app = root.find('application')
+    if app.get('isSplitRequired') == 'true' or root.find('uses-split') is not None:
+        raise RuntimeError('This package requires additional splits. ' + REPATCH)
     for key, value in [('multiArch', 'true'), ('use32bitAbi', 'true'), ('extractNativeLibs', 'false')]:
         if app is None or app.get(key) != value:
             raise RuntimeError(f'Expected stock android:{key}={value}')
@@ -37,13 +47,22 @@ def check_storage(raw, entry):
 
 def check_apk(apk):
     with open(apk, 'rb') as raw, zipfile.ZipFile(raw) as z:
-        check_manifest(decode(z.read('AndroidManifest.xml')))
-        if z.namelist().count(ENGINE) != 1:
-            raise RuntimeError('Expected one ARMv7 Opera engine. Use the full APKM with native library stripping off')
+        names = z.namelist()
+        if len(set(names)) != len(names) or sum(e.file_size for e in z.infolist()) > 1024**3:
+            raise RuntimeError('Duplicate entries or oversized APK')
+        check_manifest(manifest(z))
+        if ENGINE not in names:
+            raise RuntimeError('Missing ARMv7 Opera engine. ' + REPATCH)
+        if any(n.endswith('/libopera.so') and n != ENGINE and n.startswith('lib/') for n in names):
+            raise RuntimeError('Unexpected additional Opera engine')
+        if not {'classes.dex', 'resources.arsc'} <= set(names):
+            raise RuntimeError('Incomplete APK. ' + REPATCH)
         check_storage(raw, z.getinfo(ENGINE))
         with z.open(ENGINE) as f:
             if hashlib.file_digest(f, 'sha256').hexdigest() != ENGINE_SHA:
                 raise RuntimeError('Opera engine differs from stock Beta 105.1.5290.91889')
+        if z.testzip() is not None:
+            raise RuntimeError('APK failed ZIP integrity checks')
 
 
 if __name__ == '__main__':

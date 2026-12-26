@@ -17,7 +17,8 @@ class StartupTest(unittest.TestCase):
                 check_device(*args)
 
     def test_manifest(self):
-        root = ET.Element('manifest', package='com.opera.browser.beta', versionCode='1910506306')
+        root = ET.Element('manifest', package='com.opera.browser.beta', versionCode='1910506306',
+                          versionName='105.1.5290.91889')
         app = ET.SubElement(root, 'application', multiArch='true', use32bitAbi='true',
                             extractNativeLibs='false')
         check_manifest(root)
