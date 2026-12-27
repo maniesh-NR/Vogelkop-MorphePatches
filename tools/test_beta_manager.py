@@ -55,6 +55,16 @@ def check_selection(events, requested):
     failed = [e.get('name') for e in events if e.get('type') == 'patch_failed']
     if failed:
         raise RuntimeError(f'Manager reported patch failures: {failed}')
+    if 'Disable analytics & tracking' in requested:
+        # This test pins the APKM hash, so a partial rewrite is a regression
+        # even if the patch found enough strings to finish without an error.
+        prefix = 'Opera analytics: neutralized '
+        reports = [str(e.get('message', '')).removeprefix('[STDIO]: ') for e in events
+                   if e.get('type') == 'log']
+        counts = [message.split(' endpoint constant(s):', 1)[0].removeprefix(prefix)
+                  for message in reports if message.startswith(prefix)]
+        if counts != ['88']:
+            raise RuntimeError(f'Expected 88 analytics endpoints on stock Beta, got {counts}')
     completed = [e.get('name') for e in events if e.get('type') == 'patch']
     counts = [e.get('count') for e in events if e.get('type') == 'patches_done']
     if Counter(completed) != Counter(requested) or counts != [len(requested)]:

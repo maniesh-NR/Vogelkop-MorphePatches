@@ -2,14 +2,12 @@ package app.template.patches.opera.analytics
 
 import app.template.patches.patchLog
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
-import app.morphe.patcher.string
-import app.morphe.patcher.util.matchAllMethodIndicesForEach
+import app.morphe.patcher.patch.classDefByStrings
 import app.template.patches.opera.OPERA_BETA_COMPATIBILITY
 import app.template.patches.opera.OPERA_COMPATIBILITY
 import app.template.patches.opera.OPERA_DIRECT_COMPATIBILITY
@@ -85,31 +83,40 @@ private fun analyticsPatch(mini: Boolean) = patch(
         )
 
         val rewrittenPerEndpoint = mutableMapOf<String, Int>()
-        for (endpoint in trackerEndpoints) {
-            var hits = 0
-            string(endpoint, StringComparisonType.CONTAINS).matchAllMethodIndicesForEach(requireMatches = false) { index ->
-                val instruction = getInstruction<ReferenceInstruction>(index)
-                if (instruction.opcode != Opcode.CONST_STRING &&
-                    instruction.opcode != Opcode.CONST_STRING_JUMBO
-                ) {
-                    return@matchAllMethodIndicesForEach
+        // The string index can return a candidate whose current instructions no
+        // longer match. Inspect the live literals once per class, without the
+        // per-method "or throw" lookup in matchAllMethodIndicesForEach.
+        val visited = mutableSetOf<String>()
+        for (key in trackerEndpoints) {
+            for (candidate in classDefByStrings(key, StringComparisonType.CONTAINS)) {
+                if (!visited.add(candidate.type)) continue
+                for (method in mutableClassDefBy(candidate).methods) {
+                    val instructions = method.implementation?.instructions ?: continue
+                    for (index in instructions.indices.reversed()) {
+                        val instruction = instructions[index]
+                        val opcode = instruction.opcode
+                        if (opcode != Opcode.CONST_STRING && opcode != Opcode.CONST_STRING_JUMBO) continue
+                        val original = ((instruction as ReferenceInstruction).reference as StringReference).string
+                        for (endpoint in trackerEndpoints) {
+                            if (!original.contains(endpoint)) continue
+                            val updated = rewriteTrackerAddress(original, endpoint)
+                            if (updated == original) continue
+                            val register = (instruction as OneRegisterInstruction).registerA
+                            val replacement = ImmutableStringReference(updated)
+                            method.replaceInstruction(
+                                index,
+                                if (opcode == Opcode.CONST_STRING_JUMBO) {
+                                    BuilderInstruction31c(opcode, register, replacement)
+                                } else {
+                                    BuilderInstruction21c(opcode, register, replacement)
+                                },
+                            )
+                            rewrittenPerEndpoint[endpoint] = (rewrittenPerEndpoint[endpoint] ?: 0) + 1
+                            break
+                        }
+                    }
                 }
-                val original = (instruction.reference as StringReference).string
-                val updated = rewriteTrackerAddress(original, endpoint)
-                if (updated == original) return@matchAllMethodIndicesForEach
-
-                val register = getInstruction<OneRegisterInstruction>(index).registerA
-                replaceInstruction(
-                    index,
-                    if (instruction.opcode == Opcode.CONST_STRING_JUMBO) {
-                        BuilderInstruction31c(Opcode.CONST_STRING_JUMBO, register, ImmutableStringReference(updated))
-                    } else {
-                        BuilderInstruction21c(Opcode.CONST_STRING, register, ImmutableStringReference(updated))
-                    },
-                )
-                hits++
             }
-            if (hits > 0) rewrittenPerEndpoint[endpoint] = (rewrittenPerEndpoint[endpoint] ?: 0) + hits
         }
 
         // Second pass: tracker hosts that live in STATIC FIELD initial values

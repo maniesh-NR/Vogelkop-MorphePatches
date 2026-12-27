@@ -38,7 +38,13 @@ The Android app confirmed the v1.5.0 default failure with libraries kept. Its er
 
 Replaying all nine defaults plus the four reported options through the Manager host failed on that same boot patch on v1.6.0 and v1.6.1. The version metadata alone is insufficient. The development code now reads the actual package and version before resolving either startup fingerprint. On Beta 105 each old patch logs that it is preserving stock behavior and returns before editing bytecode. The checks for supported builds are unchanged.
 
-The development bundle was compiled from the branch Kotlin sources with Kotlin 2.3.20, Manager's host classes and D8, using the repository extensions. It is an unsigned test input. On isolated Modal the host passed 13 positive cases with no warnings. For the seven common defaults and again with the four options added, forcing both old startup patches produced identical per-file DEX SHA-256 values to leaving both off. Both skip messages were required. The stripping control rejected the missing engine. The 74 Python tests and eight Java DOM assertions also passed.
+The development bundle was compiled from the branch Kotlin sources with Kotlin 2.3.20, Manager's host classes and D8, using the repository extensions. It is an unsigned test input. On isolated Modal the host passed 13 positive cases with no warnings. For the seven common defaults and again with the four options added, forcing both old startup patches produced identical per-file DEX SHA-256 values to leaving both off. Both skip messages were required. The stripping control rejected the missing engine. The 75 Python tests and eight Java DOM assertions also passed.
+
+## Analytics failure found in the Android app
+
+With the nine preselected entries and the four optional patches, the first development build failed at **Disable analytics & tracking**. The Android log reported `No matching instructions found` for the constructor of `Lyok;`. The failure occurred in `findInstructionIndicesReversedOrThrow` at the call from `DisableAnalyticsPatch.kt`. This was a separate failure from the boot patch. It did not reproduce in the host run, even with two processors and a 1,198 MiB Java heap.
+
+The revised patch uses indexed string matches to find candidate classes. It visits each class once, checks the current string instructions and applies the existing address rules. It preserves both normal and jumbo string opcodes. No exceptions are suppressed. The pinned host regression requires the same 88 rewritten endpoints. With 13 selections, all ten output DEX hashes matched across the two host runs before and after this change.
 
 ## Check a Manager export before installing
 
@@ -60,6 +66,16 @@ Use the matching catalog. Omitting it skips the two catalog-specific cases. The 
 ## Android validation
 
 On Android 10 x86_64 in Modal, the official Manager application imported v1.5.0 and recognized the original APKM as build 1910506306. Simple mode recommended Beta 104. Expert mode displayed separate architecture and experimental version warnings. The progress report confirmed that libraries were kept. With only Disable live scores by default, Enable ad blocking on first use, Hide VPN Pro banners and Local appearance without daily check-ins selected, Manager reported 4/4 and signed a 157,055,604-byte APK in 3 minutes 33 seconds. The Android report listed four warnings. A copy exported through the system file picker inside the sandbox passed engine SHA-256, ZIP integrity, 16 KiB alignment and stock manifest checks. No browser startup pass is implied.
+
+In a fresh Android 10 Modal VM, Manager imported v1.6.0 and reported 47 modules, the same 98,789,107-byte input and libraries kept. With only the four reported patches selected it displayed 4/4, 100% and signed the APK. The four progress warnings matched v1.5.0. The exported APK was also 157,055,604 bytes. It passed the same packaging checks and Android apksig verified its v2 signature with minimum checked API 29. The verification covers the Manager test signature, separate from repository release signing.
+
+| Four-option export comparison | SHA-256 comparison between v1.5.0 and v1.6.0 |
+| --- | --- |
+| classes.dex through classes9.dex | All nine matched individually |
+| AndroidManifest.xml and resources.arsc | Both matched |
+| lib/armeabi-v7a/libopera.so | Matched both exports and stock |
+
+These checks compare individual payloads. They do not establish whole-file identity or test the user's phone. No exported APK or test keystore was added to the repository.
 
 The stock app requests 32-bit ARM. The 18 checked Android 10 through 16 default and Google APIs ARM64 emulator images had empty 32-bit ABI lists. An additional 36 Google images across Play Store, tablet, desktop, TV, Wear and automotive also had empty 32-bit ABI lists. Modal did not offer nested virtualization for the workspace. Do not report a successful browser launch from an x86 emulator or from a foreground process alone.
 

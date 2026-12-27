@@ -46,6 +46,17 @@ class BetaManagerGateTest(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 check_selection([a, a, done], requested)
 
+    def test_pinned_beta_requires_complete_analytics_rewrite(self):
+        name = 'Disable analytics & tracking'
+        success = [dict(type='patch', name=name), dict(type='patches_done', count=1)]
+        message = 'Opera analytics: neutralized 88 endpoint constant(s): fixture'
+        report = dict(type='log', level='INFO', message=message)
+        check_selection(success + [report], [name])
+        check_selection(success + [dict(report, level='WARN', message='[STDIO]: ' + message)], [name])
+        for logs in ([], [report, report], [dict(report, message=message.replace('88', '87'))]):
+            with self.assertRaisesRegex(RuntimeError, '88 analytics'):
+                check_selection(success + logs, [name])
+
     def test_forced_selection_needs_both_guard_messages_once(self):
         events = [dict(type='log', level='INFO',
                        message=f'Opera: unsupported startup target, preserving stock {item}.')
