@@ -65,6 +65,10 @@ def check(path, catalog, defaults=False, patches=(), device=None):
             if not report['defaults'] and not report['optional']:
                 issues.append('No exact catalog target for this build.')
                 actions.append('Choose a pinned version. Wildcards require manual review.')
+            requested = report['requested'] or []
+            if len(requested) != len(set(requested)):
+                issues.append('Duplicate patch selection.')
+                actions.append('Request each patch once, including any defaults.')
             if report['unavailable']:
                 issues.append('Requested patches are unavailable for this input.')
                 actions.append('Remove unavailable patches from the selection.')
@@ -153,8 +157,15 @@ def main(argv=None):
     parser.add_argument('--device', nargs=3, metavar=('PRIMARY_ABI', 'ABIS32', 'SDK'),
                         help='Check Beta requirements only')
     args = parser.parse_args(argv)
-    catalog = json.loads((ROOT / 'patches-list.json').read_bytes())
-    report = check(args.apk, catalog, args.defaults, args.patch, args.device)
+    try:
+        catalog = json.loads((ROOT / 'patches-list.json').read_bytes())
+        if not catalog.get('version') or not index(catalog):
+            raise ValueError
+    except (OSError, ValueError, KeyError, AttributeError, TypeError):
+        report = dict(status='blocked', launch='untested', issues=['Missing or invalid patch catalog.'],
+                      actions=['Run from a complete checkout of the matching release.'])
+    else:
+        report = check(args.apk, catalog, args.defaults, args.patch, args.device)
     if args.json:
         print(json.dumps(report, indent=2))
     else:

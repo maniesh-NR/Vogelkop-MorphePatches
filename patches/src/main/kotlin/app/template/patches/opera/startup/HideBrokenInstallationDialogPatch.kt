@@ -1,5 +1,6 @@
 package app.template.patches.opera.startup
 
+import app.template.patches.patchLog
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.patch
@@ -100,6 +101,6 @@ val operaHideBrokenInstallationDialogPatch = patch(
         // early-return on it keep running their normal startup path.
         InstallationBrokenFlagFingerprint.method.returnEarly(false)
 
-        println("Opera: hid the broken-installation dialog (2 methods patched).")
+        patchLog.info("Opera: hid the broken-installation dialog (2 methods patched).")
     }
 }

@@ -1,5 +1,6 @@
 package app.template.patches.opera.analytics
 
+import app.template.patches.patchLog
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -153,7 +154,7 @@ private fun analyticsPatch(mini: Boolean) = patch(
             )
         }
 
-        println(
+        patchLog.info(
             "Opera analytics: neutralized $total endpoint constant(s): " +
                 rewrittenPerEndpoint.entries.joinToString(", ") { "${it.key} (x${it.value})" } +
                 if (fieldHits > 0) " + field(s) " + rewrittenFields.joinToString(", ") else "",

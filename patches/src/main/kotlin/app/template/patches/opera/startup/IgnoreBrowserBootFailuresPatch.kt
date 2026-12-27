@@ -1,5 +1,6 @@
 package app.template.patches.opera.startup
 
+import app.template.patches.patchLog
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -135,7 +136,7 @@ val operaIgnoreBootFailuresPatch = bytecodePatch(
             )
         }
 
-        println(
+        patchLog.info(
             "Opera boot failures: rewrote $rewritten failure announce call(s) on " +
                 "$callbackInterface to success notifications ($seenCallSites)",
         )
