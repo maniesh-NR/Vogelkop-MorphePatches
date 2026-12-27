@@ -1,0 +1,18 @@
+# Episode: Vogelkop v1.7.0 candidate (2026-12-27)
+
+## Context
+
+- Roadmap: offline APK checker, reliable Manager reports, device tests and signing continuity.
+- PR #16 merged with additional Beta startup guards and analytics fixes during the interruption.
+
+## What happened
+
+- Earlier Codespaces candidate: 69 Python, eight JVM DOM, seven backup regressions, clean DEX build, 8 Beta base cases, 10 Manager selections and stripping rejection passed.
+- Stable 103 and 105 inheritance and opt-in download guards, GX sponsored tile removal and both Mini APK patch cases passed.
+- ARM translation Android 16: Stable 103 patched native SIGILL twice; stock survived repeat. Stable 105 and GX stock and patched reached welcome. Mini 99.8/99.9 rejected by ABI.
+- Merged code: Modal Manager 13/13 with 88 rewrites, verified signed APK and ten matching host DEX digests. Latest Codespaces unit suites: 75 Python, seven backup, eight JVM and DEX comparison passed.
+
+## Outcome / handoff
+
+- See docs/v1.7.0-testing.md for exact revisions and outstanding release checks. Native ARM launch is unverified.
+- Keep Actions off. Do not rotate the v1.6.1 signing key.

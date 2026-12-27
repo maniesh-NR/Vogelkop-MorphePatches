@@ -1,5 +1,9 @@
 # NEXT_SESSION.md — working memory / handoff
 
+## 2026-12-27 v1.7.0 release verification
+
+PR #16 merged at `5f8fb753bb78eea534a1eba8496918c92054bb56`. [The candidate report](../../docs/v1.7.0-testing.md) records the earlier Codespaces revision and its separate launch comparisons. The merged revision contains later analytics and startup guards and needs its own Android build and regression evidence. Stable 103 initially reproducibly crashed under ARM translation with the candidate, while stock survived the longer run. Stable 105 and GX reached onboarding; Mini lacked a matching ABI. Native phone navigation, storage persistence and real 1DM transfers remain outstanding. Do not treat earlier unsigned candidate bytes as the merged bundle. Keep Actions off and preserve the v1.6.1 identity. The stable release remains v1.6.1 until release verification succeeds.
+
 ## 2026-12-27 Beta Manager override
 
 See [the Android and host comparison](../../docs/modal-beta-testing.md). Manager 2.12.0 can preselect the unsupported boot patch on v1.6.0 after Proceed anyway. The branch checks both startup targets at execution time. On Beta 105 the forced and unforced DEX digests match for seven and eleven effective patches. Keep library stripping off. Verify stock and patched builds separately on native ARMv7-capable Android 10+ with `tools/beta_browse.py` after onboarding. The first Android development run with thirteen selections failed in the analytics string search. The intermediate build found 33 of 88 endpoints on Android. The direct scan in dev3 found all 88 on both Android and the host. Manager signed 13/13 with both startup guards active in two fresh VMs. The second export passed v2 verification and the engine checks. All ten DEX hashes matched the 13-selection host output. See the test notes for Android results. The phone splash cause remains unknown. No release or signing changes.
