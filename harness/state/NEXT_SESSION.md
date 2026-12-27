@@ -1,5 +1,9 @@
 # NEXT_SESSION.md — working memory / handoff
 
+## 2026-12-27 Beta Manager override
+
+See [the Android and host comparison](../../docs/modal-beta-testing.md). Manager 2.12.0 can preselect the unsupported boot patch on v1.6.0 after Proceed anyway. The branch checks both startup targets at execution time. On Beta 105 the forced and unforced DEX digests match for seven and eleven effective patches. Keep library stripping off. Verify stock and patched builds separately on native ARMv7-capable Android 10+ with `tools/beta_browse.py` after onboarding. The phone splash cause remains unknown. No release or signing changes.
+
 ## 2026-12-26 Modal Beta checks
 
 See [Manager and device checks](../../docs/modal-beta-testing.md). Manager signed the four-option v1.5.0 output with stripping off. The v1.5.0 host default selections failed on Ignore browser boot failures. Use the matching release catalog for comparisons. Keep ARM startup, browsing and restart open until verified on compatible Android. No signing or release changes.

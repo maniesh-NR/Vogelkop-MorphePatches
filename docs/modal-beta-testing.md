@@ -1,5 +1,9 @@
 # Opera Beta 105.1.5290.91889 and Morphe Manager 2.12.0
 
+## Workaround for released bundles
+
+Use the full original APKM. In Manager Expert mode turn off **Strip unused native libraries**. After **Proceed anyway**, check the actual patch list. Deselect **Ignore browser boot failures** and **Hide broken installation dialog**, including in restored selections. Leave **Startup diagnostics** enabled. These steps preserve the engine and allow Opera to report boot errors. They cannot add ARMv7 support to a 64-bit-only phone.
+
 ## Packaging checks on Modal
 
 The network-isolated Java 25 sandbox used the original 47-APK archive, the host JAR extracted from Manager and the Android frameworks packaged in the same Manager APK. The SHA-256 pins for the archive, host and engine are in the test scripts. The simulated device listed ARM64 first and ARMv7 second. These checks end at the unsigned output.
@@ -26,7 +30,15 @@ The 17-patch comparison deliberately holds patch names constant. It excludes two
 | v1.6.0 | 8 passed | 12 passed | Hide broken installation dialog |
 | v1.6.1 | 7 passed | 11 passed | Neither |
 
-On v1.5.0, Ignore browser boot failures expected two failure announcements in MainLibraryBoot and found three. The failure reproduced without selecting any of the four optional features. This could explain a patching failure with defaults enabled. It does not identify the cause on a phone without its logs. The Beta 105 exclusion in v1.6.0 avoids this incompatible rewrite. v1.6.1 also preserves the stock installation warning. A boot error must remain visible.
+On v1.5.0, Ignore browser boot failures expected two failure announcements in MainLibraryBoot and found three. The failure reproduced without selecting any of the four optional features. This could explain a patching failure with defaults enabled. It does not identify the cause on a phone without its logs. These are catalog results. The Android dialog can override the target restrictions.
+
+## Expert mode and saved selections
+
+The Android app confirmed the v1.5.0 default failure with libraries kept. Its error screen identified Ignore browser boot failures, with two expected calls and three found. On v1.6.0 the Android app offered **9 of 19 selected** after **Proceed anyway** on the experimental version dialog. Searching for “boot” showed **Ignore browser boot failures, Enabled**. The catalog only lists eight eligible defaults. Manager 2.12.0 passes `allowIncompatible` for this dialog in `PatchFlow.kt`. In `PatchBundleInfo.kt`, `patchSequence(true)` includes other versions.
+
+Replaying all nine defaults plus the four reported options through the Manager host failed on that same boot patch on v1.6.0 and v1.6.1. The version metadata alone is insufficient. The development code now reads the actual package and version before resolving either startup fingerprint. On Beta 105 each old patch logs that it is preserving stock behavior and returns before editing bytecode. The checks for supported builds are unchanged.
+
+The development bundle was compiled from the branch Kotlin sources with Kotlin 2.3.20, Manager's host classes and D8, using the repository extensions. It is an unsigned test input. On isolated Modal the host passed 13 positive cases with no warnings. For the seven common defaults and again with the four options added, forcing both old startup patches produced identical per-file DEX SHA-256 values to leaving both off. Both skip messages were required. The stripping control rejected the missing engine. The 74 Python tests and eight Java DOM assertions also passed.
 
 ## Check a Manager export before installing
 
@@ -43,12 +55,20 @@ For the host regression with Java 25, run the following once per release.
 
     bash tools/test-beta-manager.sh /path/to/manager.apk /path/to/stock.apkm /path/to/bundle.mpp /path/to/patches-list.json
 
-Use the catalog from the matching release tag. Without the fourth argument the script runs only common selections and the stripping control. A historical v1.5.0 run with its catalog must report the two failures above and return nonzero.
+Use the matching catalog. Omitting it skips the two catalog-specific cases. The current gate also requires no warnings, checks forced startup selections and compares DEX digests. Historical releases should fail the new gate. For a single historical selection use `tools/test_beta_manager.py` with `--manager`, `--apkm`, `--bundle` and the desired patch names. The single-run tool prints warnings separately from errors.
 
 ## Android validation
 
 On Android 10 x86_64 in Modal, the official Manager application imported v1.5.0 and recognized the original APKM as build 1910506306. Simple mode recommended Beta 104. Expert mode displayed separate architecture and experimental version warnings. The progress report confirmed that libraries were kept. With only Disable live scores by default, Enable ad blocking on first use, Hide VPN Pro banners and Local appearance without daily check-ins selected, Manager reported 4/4 and signed a 157,055,604-byte APK in 3 minutes 33 seconds. The Android report listed four warnings. A copy exported through the system file picker inside the sandbox passed engine SHA-256, ZIP integrity, 16 KiB alignment and stock manifest checks. No browser startup pass is implied.
 
-The stock app requests 32-bit ARM. The 18 checked Android 10 through 16 default and Google APIs ARM64 emulator images had empty 32-bit ABI lists. Modal did not offer nested virtualization for the workspace. Do not report a successful browser launch from an x86 emulator or from a foreground process alone.
+The stock app requests 32-bit ARM. The 18 checked Android 10 through 16 default and Google APIs ARM64 emulator images had empty 32-bit ABI lists. An additional 36 Google images across Play Store, tablet, desktop, TV, Wear and automotive also had empty 32-bit ABI lists. Modal did not offer nested virtualization for the workspace. Do not report a successful browser launch from an x86 emulator or from a foreground process alone.
 
 On compatible hardware, use an isolated test profile. Launch stock first, finish onboarding, render a known page, force-stop the app, reopen and render another page. Repeat with the Manager export. Keep diagnostic logs private. If the splash persists, compare the first engine error, the installed ABI and the startup diagnostics before changing browser boot behavior.
+
+### Recheck on a dedicated device
+
+For each installation, unlock the test device and complete onboarding. Run the following with an explicit adb serial. The command force-stops Beta twice and opens two local tabs. It does not install anything or clear browser data.
+
+    python3 tools/beta_browse.py DEVICE_SERIAL
+
+The probe checks the ABI and installed version, starts the launcher, then opens a loopback page over adb reverse. Each run requires a new callback after two animation frames on a visible document with a laid-out heading. The main process must remain the same and foreground during each attempt. The server listens only on localhost. No external site, URLs from browser history or account details are needed. The probe does not check the pixels, Internet connectivity or onboarding. The Modal x86 device was rejected at the ABI check. Native execution remains pending.

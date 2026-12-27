@@ -61,6 +61,33 @@ def check_selection(events, requested):
         raise RuntimeError(f'Manager selection mismatch: expected {requested}, got {completed}, counts {counts}')
 
 
+# The unsupported-version dialog permits old default patches in Expert mode.
+STARTUP_GUARDS = {
+    'Hide broken installation dialog': 'installation warning',
+    'Ignore browser boot failures': 'boot failure callbacks',
+}
+
+
+def check_guards(events):
+    messages = Counter(e.get('message') for e in events
+                       if e.get('type') == 'log' and e.get('level') == 'INFO')
+    for name, item in STARTUP_GUARDS.items():
+        if messages[f'Opera: unsupported startup target, preserving stock {item}.'] != 1:
+            raise RuntimeError(f'Missing or duplicate startup guard for {name}')
+
+
+def dex_digests(apk):
+    with zipfile.ZipFile(apk) as z:
+        entries = {}
+        for name in z.namelist():
+            if name.endswith('.dex'):
+                with z.open(name) as f:
+                    entries[name] = hashlib.file_digest(f, 'sha256').hexdigest()
+        if 'classes.dex' not in entries:
+            raise RuntimeError('No primary DEX')
+        return entries
+
+
 def check_host(events, apk, expected):
     finished = [event for event in events if event.get('type') == 'finished']
     if len(finished) != 1 or 'failure' not in finished[0] or finished[0]['failure'] is not None:
@@ -81,6 +108,8 @@ def main():
     p.add_argument('--apkm', type=pathlib.Path, required=True)
     p.add_argument('--bundle', type=pathlib.Path, required=True)
     p.add_argument('--strip', action='store_true', help='Negative control: Manager strips the real engine on a dual-ABI profile')
+    p.add_argument('--force-startup', action='store_true',
+                   help='Exercise both unsupported startup patches as in an Expert mode override')
     p.add_argument('--catalog', type=pathlib.Path,
                    help='Include exact Beta defaults from the matching release patches-list.json')
     p.add_argument('patches', nargs='*')
@@ -89,6 +118,11 @@ def main():
         args.patches = release_defaults(json.loads(args.catalog.read_text())) + args.patches
     if not args.patches or len(set(args.patches)) != len(args.patches):
         p.error('Select at least one patch and avoid duplicates with catalog defaults')
+    requested = list(args.patches)
+    if args.force_startup:
+        if set(requested).intersection(STARTUP_GUARDS):
+            p.error('Use a selection without startup overrides as the comparison baseline')
+        requested.extend(STARTUP_GUARDS)
     if digest(args.apkm) != APKM_SHA:
         raise RuntimeError('Unexpected stock Beta APKM SHA-256')
     with tempfile.TemporaryDirectory(prefix='beta-manager-') as tmp:
@@ -103,7 +137,7 @@ def main():
                 raise RuntimeError('Expected 47 APKs')
         for name in ('temp', 'workspace'):
             (d / name).mkdir()
-        req = dict(packageName='com.opera.browser.beta', inputFile=str(args.apkm.resolve()), outputFile=str(d/'patched.apk'), mergedApkFile=str(d/'merged.apk'), temporaryDir=str(d/'temp'), workspaceDir=str(d/'workspace'), bundles=[dict(uid=1, patchesFile=str(args.bundle.resolve()), patches=args.patches, options={})], stripUnusedNativeLibs=args.strip, device=dict(supportedAbis=['arm64-v8a','armeabi-v7a'], localeTags=['en-US'], densityDpi=480))
+        req = dict(packageName='com.opera.browser.beta', inputFile=str(args.apkm.resolve()), outputFile=str(d/'patched.apk'), mergedApkFile=str(d/'merged.apk'), temporaryDir=str(d/'temp'), workspaceDir=str(d/'workspace'), bundles=[dict(uid=1, patchesFile=str(args.bundle.resolve()), patches=requested, options={})], stripUnusedNativeLibs=args.strip, device=dict(supportedAbis=['arm64-v8a','armeabi-v7a'], localeTags=['en-US'], densityDpi=480))
         (d/'request.json').write_text(json.dumps(req))
         (d/'commands').write_text(json.dumps(dict(type='run',requestFile=str(d/'request.json'))) + '\n')
         # Frameworks are packaged in the APK, not in the extracted host JAR.
@@ -112,7 +146,11 @@ def main():
         for event in events:
             if event.get('type') == 'log' and event.get('level') in ('WARN', 'WARNING', 'ERROR', 'SEVERE'):
                 print(event['level'], event.get('message', ''))
-        check_selection(events, args.patches)
+        check_selection(events, requested)
+        if args.force_startup:
+            # The two extra patches must explicitly decline to edit this build.
+            # The export preflight below still validates the original selection.
+            check_guards(events)
         expected = engine_digest(d/'merged.apk')
         if expected != ENGINE_SHA:
             raise RuntimeError('Merged APK engine does not match the pinned stock engine')
@@ -125,6 +163,7 @@ def main():
         check_host(events, d/'patched.apk', expected)
         if report['status'] != 'static_checks_passed':
             raise RuntimeError(f'Output check failed: {report}')
+        print('DEX', json.dumps(dex_digests(d/'patched.apk'), sort_keys=True))
         print('PASS: exact Manager host completed, ZIP valid, ARMv7 engine unchanged:', expected)
 
 

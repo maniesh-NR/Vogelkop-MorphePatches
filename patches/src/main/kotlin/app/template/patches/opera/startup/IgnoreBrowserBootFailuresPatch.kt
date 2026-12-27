@@ -86,6 +86,11 @@ val operaIgnoreBootFailuresPatch = bytecodePatch(
     compatibleWith(BOOT_STABLE_APKM, BOOT_STABLE_APK, BOOT_BETA_APKM)
 
     execute {
+        if (!supportsStartupRewrite(hideDialog = false)) {
+            patchLog.info("Opera: unsupported startup target, preserving stock boot failure callbacks.")
+            return@execute
+        }
+
         val coordinator = MainLibraryBootFailureAnnouncerFingerprint.originalClassDef
         val mutableClass = mutableClassDefBy(coordinator)
 

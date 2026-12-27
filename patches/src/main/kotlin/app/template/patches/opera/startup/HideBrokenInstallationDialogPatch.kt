@@ -94,6 +94,11 @@ val operaHideBrokenInstallationDialogPatch = patch(
     compatibleWith(OPERA_COMPATIBILITY, OPERA_DIRECT_COMPATIBILITY, BOOT_BETA_APKM)
 
     execute {
+        if (!supportsStartupRewrite(hideDialog = true)) {
+            patchLog.info("Opera: unsupported startup target, preserving stock installation warning.")
+            return@execute
+        }
+
         // The dialog builder becomes a no-op: no caller can show the dialog.
         BrokenInstallDialogFingerprint.method.returnEarly()
 

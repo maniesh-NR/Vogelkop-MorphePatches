@@ -6,6 +6,8 @@
 
 > **[v1.6.1](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.6.1)** improves Beta startup safety and documents Morphe Manager ABI handling. Verify the [new signing key](morphe-signing.pub). **Disable native library stripping for Beta 105; actual ARM-device startup remains unverified.** See [testing notes](docs/v1.6.1-testing.md).
 
+For **Opera Beta 105.1.5290.91889**, check the selection after **Proceed anyway**. On published bundles through v1.6.1, manually deselect **Ignore browser boot failures** and **Hide broken installation dialog**. Keep **Strip unused native libraries** off. This archive requires native 32-bit ARM support. See the [Manager comparison and device checks](docs/modal-beta-testing.md).
+
 Morphe patches repository. This project is named after the Vogelkop bowerbird, a
 species of bird that has its males build an elaborate fort made of shiny things
 and whose mating call is able to mimic complex sounds (including car alarms,

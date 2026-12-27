@@ -3,7 +3,8 @@ import pathlib
 import tempfile
 import unittest
 import zipfile
-from test_beta_manager import ENGINE, check_host, check_selection, release_defaults
+from test_beta_manager import (ENGINE, check_guards, check_host, check_selection,
+                               dex_digests, release_defaults)
 
 
 class BetaManagerGateTest(unittest.TestCase):
@@ -44,6 +45,34 @@ class BetaManagerGateTest(unittest.TestCase):
         for requested in ([], ['a', 'a']):
             with self.assertRaises(RuntimeError):
                 check_selection([a, a, done], requested)
+
+    def test_forced_selection_needs_both_guard_messages_once(self):
+        events = [dict(type='log', level='INFO',
+                       message=f'Opera: unsupported startup target, preserving stock {item}.')
+                  for item in ('installation warning', 'boot failure callbacks')]
+        check_guards(events)
+        for bad in (events[:1], events[1:], events * 2, [events[0], dict(events[1], level='WARN')]):
+            with self.assertRaises(RuntimeError):
+                check_guards(bad)
+
+    def test_guard_comparison_includes_secondary_dex_and_excludes_zip_metadata(self):
+        with tempfile.TemporaryDirectory() as temp:
+            apk = pathlib.Path(temp) / 'test.apk'
+
+            def digests(second, reverse=False):
+                entries = [('classes.dex', b'one'), ('classes2.dex', second)]
+                with zipfile.ZipFile(apk, 'w') as z:
+                    for name, data in reversed(entries) if reverse else entries:
+                        z.writestr(name, data)
+                    z.writestr('META-INF/test', str(reverse))
+                return dex_digests(apk)
+
+            self.assertEqual(digests(b'two'), digests(b'two', reverse=True))
+            self.assertNotEqual(digests(b'two'), digests(b'edit'))
+            with zipfile.ZipFile(apk, 'w') as z:
+                z.writestr('classes2.dex', b'secondary only')
+            with self.assertRaises(RuntimeError):
+                dex_digests(apk)
 
     def test_success_and_negative_controls(self):
         good = [{'type': 'finished', 'failure': None}]
