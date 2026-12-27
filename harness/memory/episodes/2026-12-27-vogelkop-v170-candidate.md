@@ -10,7 +10,7 @@
 - Earlier Codespaces candidate: 69 Python, eight JVM DOM, seven backup regressions, clean DEX build, 8 Beta base cases, 10 Manager selections and stripping rejection passed.
 - Stable 103 and 105 inheritance and opt-in download guards, GX sponsored tile removal and both Mini APK patch cases passed.
 - ARM translation Android 16: Stable 103 patched native SIGILL twice; stock survived repeat. Stable 105 and GX stock and patched reached welcome. Mini 99.8/99.9 rejected by ABI.
-- Merged code: Modal Manager 13/13 with 88 rewrites, verified signed APK and ten matching host DEX digests. Latest Codespaces unit suites: 75 Python, seven backup, eight JVM and DEX comparison passed.
+- Merged code: Modal Manager 13/13 with 88 rewrites, verified signed APK and ten matching host DEX digests. Latest Codespaces unit suites: 75 Python, seven backup, eight JVM and DEX comparison passed. Clean merged build and 13 Manager selections passed with no warnings, DEX equality for forced startup options and stripping rejection. All 7,300 non-META-INF payloads of the Stable 103 APK patched with both candidate revisions match the output of v1.6.1.
 
 ## Outcome / handoff
 
