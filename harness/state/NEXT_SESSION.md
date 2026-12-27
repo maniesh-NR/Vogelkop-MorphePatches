@@ -2,7 +2,7 @@
 
 ## 2026-12-27 Beta Manager override
 
-See [the Android and host comparison](../../docs/modal-beta-testing.md). Manager 2.12.0 can preselect the unsupported boot patch on v1.6.0 after Proceed anyway. The branch checks both startup targets at execution time. On Beta 105 the forced and unforced DEX digests match for seven and eleven effective patches. Keep library stripping off. Verify stock and patched builds separately on native ARMv7-capable Android 10+ with `tools/beta_browse.py` after onboarding. The first Android development run with thirteen selections failed in the analytics string search. The revised search found all 88 endpoints on the host. See the test notes for Android results. The phone splash cause remains unknown. No release or signing changes.
+See [the Android and host comparison](../../docs/modal-beta-testing.md). Manager 2.12.0 can preselect the unsupported boot patch on v1.6.0 after Proceed anyway. The branch checks both startup targets at execution time. On Beta 105 the forced and unforced DEX digests match for seven and eleven effective patches. Keep library stripping off. Verify stock and patched builds separately on native ARMv7-capable Android 10+ with `tools/beta_browse.py` after onboarding. The first Android development run with thirteen selections failed in the analytics string search. The intermediate build found 33 of 88 endpoints on Android. The direct scan in dev3 found all 88 on both Android and the host. Manager signed 13/13 with both startup guards active. See the test notes for Android results. The phone splash cause remains unknown. No release or signing changes.
 
 ## 2026-12-26 Modal Beta checks
 

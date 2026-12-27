@@ -44,7 +44,11 @@ The development bundle was compiled from the branch Kotlin sources with Kotlin 2
 
 With the nine preselected entries and the four optional patches, the first development build failed at **Disable analytics & tracking**. The Android log reported `No matching instructions found` for the constructor of `Lyok;`. The failure occurred in `findInstructionIndicesReversedOrThrow` at the call from `DisableAnalyticsPatch.kt`. This was a separate failure from the boot patch. It did not reproduce in the host run, even with two processors and a 1,198 MiB Java heap.
 
-The revised patch uses indexed string matches to find candidate classes. It visits each class once, checks the current string instructions and applies the existing address rules. It preserves both normal and jumbo string opcodes. No exceptions are suppressed. The pinned host regression requires the same 88 rewritten endpoints. With 13 selections, all ten output DEX hashes matched across the two host runs before and after this change.
+The second development build (dev2) used the substring index to locate classes, then checked live instructions. Android Manager signed all 13 selections with no warnings. Both startup guards ran. Its 157,477,551-byte export passed v2 signature and packaging checks. However, the Android log counted only **33** rewritten endpoints versus **88** on the host. Six of the ten DEX hashes differed. This build is unsuitable for release.
+
+The third development build (dev3) scans string instructions directly in classes with strings. It only materializes mutable classes containing a candidate, validates the current literal with the existing address rules and preserves normal and jumbo string opcodes. The host test on this exact stock archive requires 88 rewrites. All ten host DEX hashes matched the original successful host run with 13 selections.
+
+In the Android 10 VM, Manager 2.12.0 imported dev3 and processed all 47 modules with stripping off. Manager displayed 13/13 and signed the 157.58 MB output in a run lasting 3 minutes 55 seconds. The log confirmed the four optional features completed, all 88 analytics endpoints were rewritten, and both legacy startup requests left the stock behavior intact. This is a packaging result. The Android VM cannot run the ARMv7 browser engine.
 
 ## Check a Manager export before installing
 
