@@ -50,6 +50,20 @@ The third development build (dev3) scans string instructions directly in classes
 
 In the Android 10 VM, Manager 2.12.0 imported dev3 and processed all 47 modules with stripping off. Manager displayed 13/13 and signed the 157.58 MB output in a run lasting 3 minutes 55 seconds. The log confirmed the four optional features completed, all 88 analytics endpoints were rewritten, and both legacy startup requests left the stock behavior intact. This is a packaging result. The Android VM cannot run the ARMv7 browser engine.
 
+### Independent Android export check
+
+A second fresh Android 10 VM on Modal repeated the dev3 run with the same full input, both default startup requests and the four optional features. Manager reported 13/13, 88 endpoint rewrites and no warnings. The system file picker saved a 157,575,855-byte APK. The following checks ran inside the isolated sandbox.
+
+| Check | Result |
+| --- | --- |
+| Android apksig, minimum checked API 29 | Verified with APK Signature Scheme v2 |
+| All ten DEX entries, compared individually with the 13-selection JVM host output | All SHA-256 values matched |
+| Stock ARMv7 engine | SHA-256 matched, uncompressed, 16 KiB aligned |
+| Package, version, ABI flags, required splits and ZIP integrity | Passed |
+| Native launch, page rendering and restart | Blocked by the device ABI |
+
+The signing key used by Manager was local to the disposable test installation. No release key was needed. The test exported no private binary from Modal.
+
 ## Check a Manager export before installing
 
 Run with Python 3.11+ from the repository root. The optional device arguments are read from the intended test device.
