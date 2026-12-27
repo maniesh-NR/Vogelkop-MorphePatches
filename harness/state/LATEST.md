@@ -1,7 +1,7 @@
 # Last backup manifest
 
-- Backup (UTC) 2026-12-27T08:18:11Z
-- Base commit `f4fef16186c09bc8f51a4fa0e5cadffc08523997`
+- Backup (UTC) 2026-12-27T09:01:12Z
+- Base commit `8bfcaba144d704bfbcab1eae508cf356fda98a07`
 - Public mirror at `harness/backup/sandbox` with 16 tracked files
 - Transport `connector`
 
