@@ -1,5 +1,9 @@
 # NEXT_SESSION.md — working memory / handoff
 
+## 2026-12-28 PR 17 test preparation
+
+The local default Beta 104 exports from v1.6.1 and PR 17 were byte-identical after signing with the same disposable certificate. Keep the startup investigation separate from option compatibility. The full Beta 105 Manager host matrix passed, including both forced DEX comparisons and the stripping control. The device probe now supports the exact Beta 104 version and requires a persisted marker after restart. The cloud device request was queued at this checkpoint.
+
 ## 2026-12-28 Beta 104 patching and launch
 
 [Beta 104 findings and test procedure](../../docs/beta-104-manager.md). The four reported overrides each fail on v1.6.1. The candidate skips all ten 105-only options on incompatible versions before edits. Beta 104 stock engine and DEX checks passed on the host. A stripped export and the incomplete base were both rejected. The phone launch failure remains unexplained. Compare stock and diagnostics-only on compatible ARM before trying more patches. Rebuild from the revised sources before any release. Retain the current release identity and keep Actions off.

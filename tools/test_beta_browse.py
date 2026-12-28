@@ -15,6 +15,16 @@ class BrowseTest(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 check_installed(Mock(side_effect=[abi, abi32, '30', info]))
 
+    def test_exact_beta_104_version_and_build_code(self):
+        device = ['arm64-v8a', 'armeabi-v7a', '30']
+        info = 'versionName=104.0.5262.91143 versionCode=1910404306'
+        check_installed(Mock(side_effect=device + [info]), '104.0.5262.91143')
+        with self.assertRaises(RuntimeError):
+            check_installed(Mock(side_effect=device + [info]))
+        with self.assertRaises(RuntimeError):
+            check_installed(Mock(side_effect=device + [info.replace('1910404306', '1910506306')]),
+                            '104.0.5262.91143')
+
     def test_foreground_requires_same_process_and_package(self):
         resumed = 'mResumedActivity: ActivityRecord{ ' + BETA + '/.MainActivity }'
         foreground(Mock(side_effect=['42', resumed]), '42')
@@ -24,19 +34,28 @@ class BrowseTest(unittest.TestCase):
 
     def test_old_page_or_plain_request_cannot_complete_restart(self):
         with ThreadingHTTPServer(('127.0.0.1', 0), Page) as server:
-            server.challenge = 'second', threading.Event()
+            server.challenge = 'first', 'unique-marker', True, threading.Event()
             thread = threading.Thread(target=server.serve_forever, args=(0.02,))
             thread.start()
             try:
-                for path, expected in [('/second', 200), ('/rendered/first', 404),
-                                       ('/rendered/second', 204)]:
+                client = http.client.HTTPConnection(*server.server_address, timeout=3)
+                client.request('GET', '/first')
+                self.assertIn(b"localStorage.setItem('probe', 'unique-marker')", client.getresponse().read())
+                client.close()
+                server.challenge = 'second', 'unique-marker', False, threading.Event()
+                for path, expected in [('/second', 200), ('/rendered/first/unique-marker', 404),
+                                       ('/rendered/second/null', 404), ('/rendered/second', 404),
+                                       ('/rendered/second/unique-marker', 204)]:
                     client = http.client.HTTPConnection(*server.server_address, timeout=3)
                     try:
                         client.request('GET', path)
                         reply = client.getresponse()
                         self.assertEqual(reply.status, expected)
-                        reply.read()
-                        self.assertEqual(server.challenge[1].is_set(), expected == 204)
+                        body = reply.read()
+                        if path == '/second':
+                            self.assertNotIn(b'unique-marker', body)
+                            self.assertNotIn(b'setItem', body)
+                        self.assertEqual(server.challenge[-1].is_set(), expected == 204)
                     finally:
                         client.close()
             finally:

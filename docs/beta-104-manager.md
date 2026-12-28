@@ -10,6 +10,16 @@ These checks cover **104.0.5262.91143** (build 1910404306) and Morphe Manager 2.
 4. Save the exported APK before installing. [Check the export](check-opera.md) using the checker on this branch. If it passes, test launch, page loading and a second launch after a force-stop.
 5. If it closes, preserve the first exception or native crash signal before repeating. With diagnostics enabled, look for `Android/data/com.opera.browser.beta/files/vogelkop-diag.log` if accessible. With ADB, run `adb logcat -d -s VogelkopDiag AndroidRuntime libc DEBUG` after reproducing. Share only the relevant redacted lines for Opera Beta. A missing log is inconclusive.
 
+### Verify a restart with ADB
+
+On a dedicated ARM device, complete onboarding first. Connect the device and run the following command once for stock and again for each isolated test install. The script force-stops Opera Beta twice. It leaves the browser profile intact.
+
+```bash
+python3 tools/beta_browse.py DEVICE_SERIAL --version 104.0.5262.91143
+```
+
+The script checks the version name, build code, Android version and supported ABIs. A visible page writes a fresh marker to local storage. After a force-stop, a second page must read it back and report it to a loopback server. The second page receives a new URL and no copy of the expected marker. A stale request, missing marker or restarted foreground process fails the check. Omitting the version selects the Beta 105 test.
+
 ## What failed in Manager
 
 On 28 December 2026 the Manager host ran the published v1.6.1 bundle against the complete 47-APK archive. All nine exact defaults applied. Each of the following additions failed individually. These options target Beta 105.1.5290.91889 and Stable 105.1.5290.92006. An override can still send them to the patcher on a different version.

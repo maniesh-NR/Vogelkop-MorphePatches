@@ -11,7 +11,7 @@ import subprocess
 import threading
 import time
 
-from check_beta_startup import BETA, VERSION, check_device
+from check_beta_startup import BETA, VERSION, VERSION_CODES, check_device
 
 
 class Page(BaseHTTPRequestHandler):
@@ -19,15 +19,17 @@ class Page(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        token, rendered = self.server.challenge
+        token, marker, write, rendered = self.server.challenge
         if self.path == '/' + token:
+            seed = f"localStorage.setItem('probe', '{marker}');" if write else ""
             body = f"""<!doctype html><title>Opera test</title>
                 <h1>Opera Beta test</h1><p>{token}</p>
                 <script>
+                {seed}
                 requestAnimationFrame(() => requestAnimationFrame(() => {{
                     if (document.visibilityState === 'visible' &&
                         document.querySelector('h1').offsetWidth > 0)
-                        fetch('/rendered/{token}');
+                        fetch('/rendered/{token}/' + localStorage.getItem('probe'));
                 }}));
                 </script>""".encode()
             self.send_response(200)
@@ -35,7 +37,7 @@ class Page(BaseHTTPRequestHandler):
             self.send_header('Content-Type', 'text/html')
             self.end_headers()
             self.wfile.write(body)
-        elif self.path == '/rendered/' + token:
+        elif self.path == f'/rendered/{token}/{marker}':
             rendered.set()
             self.send_response(204)
             self.end_headers()
@@ -43,13 +45,13 @@ class Page(BaseHTTPRequestHandler):
             self.send_error(404)
 
 
-def check_installed(shell):
+def check_installed(shell, version=VERSION):
     check_device(shell('getprop', 'ro.product.cpu.abi'),
                  shell('getprop', 'ro.product.cpu.abilist32'),
                  int(shell('getprop', 'ro.build.version.sdk')))
     info = shell('dumpsys', 'package', BETA).split()
-    if not {'versionName=' + VERSION, 'versionCode=1910506306'} <= set(info):
-        raise RuntimeError('Install the exact Beta 105.1.5290.91889 test build first')
+    if not {'versionName=' + version, 'versionCode=' + VERSION_CODES[version]} <= set(info):
+        raise RuntimeError(f'Install the exact Beta {version} test build first')
 
 
 def foreground(shell, pid):
@@ -60,7 +62,7 @@ def foreground(shell, pid):
         raise RuntimeError('Opera is not foreground')
 
 
-def run(serial):
+def run(serial, version=VERSION):
     def adb(*args):
         return subprocess.run(['adb', '-s', serial, *args], text=True, check=True,
                               timeout=45, stdout=subprocess.PIPE).stdout.strip()
@@ -68,9 +70,10 @@ def run(serial):
     def shell(*args):
         return adb('shell', *args)
 
-    check_installed(shell)
+    check_installed(shell, version)
     with ThreadingHTTPServer(('127.0.0.1', 0), Page) as server:
-        server.challenge = secrets.token_hex(16), threading.Event()
+        marker = secrets.token_hex(16)
+        server.challenge = secrets.token_hex(16), marker, False, threading.Event()
         port = adb('reverse', '--no-rebind', 'tcp:0', f'tcp:{server.server_port}')
         if not re.fullmatch('[0-9]{1,5}', port):
             raise RuntimeError('adb did not return an allocated port')
@@ -83,14 +86,15 @@ def run(serial):
                 time.sleep(8)
                 pid = shell('pidof', BETA)
                 foreground(shell, pid)
-                token, rendered = server.challenge = secrets.token_hex(16), threading.Event()
+                token, rendered = secrets.token_hex(16), threading.Event()
+                server.challenge = token, marker, attempt == 'startup', rendered
                 shell('am', 'start', '-W', '-a', 'android.intent.action.VIEW',
                       '-d', f'http://127.0.0.1:{port}/{token}', '-p', BETA)
                 if not rendered.wait(45):
-                    raise RuntimeError(f'{attempt} failed to confirm a visible test page')
+                    raise RuntimeError(f'{attempt} failed to confirm a visible page with the stored marker')
                 time.sleep(2)
                 foreground(shell, pid)
-                print(f'PASS {attempt} and localhost page rendering')
+                print(f'PASS {attempt} with visible page and expected storage marker')
         finally:
             server.shutdown()
             adb('reverse', '--remove', 'tcp:' + port)
@@ -99,4 +103,6 @@ def run(serial):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('serial', help='Dedicated test device with completed onboarding')
-    run(parser.parse_args().serial)
+    parser.add_argument('--version', choices=VERSION_CODES, default=VERSION)
+    args = parser.parse_args()
+    run(args.serial, args.version)
