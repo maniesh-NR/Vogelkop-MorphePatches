@@ -3,7 +3,8 @@ import pathlib
 import tempfile
 import unittest
 import zipfile
-from test_beta_manager import (ENGINE, check_guards, check_host, check_selection,
+from test_beta_manager import (ENGINE, VERSION_104, check_guards, check_host, check_selection,
+                               check_snapshot_skips,
                                dex_digests, release_defaults)
 
 
@@ -56,6 +57,22 @@ class BetaManagerGateTest(unittest.TestCase):
         for logs in ([], [report, report], [dict(report, message=message.replace('88', '87'))]):
             with self.assertRaisesRegex(RuntimeError, '88 analytics'):
                 check_selection(success + logs, [name])
+
+    def test_beta_104_counts_and_forced_option_warnings(self):
+        name = 'Disable analytics & tracking'
+        events = [dict(type='patch', name=name), dict(type='patches_done', count=1),
+                  dict(type='log', level='INFO', message='Opera analytics: neutralized 112 endpoint constant(s): fixture')]
+        check_selection(events, [name], VERSION_104)
+        with self.assertRaisesRegex(RuntimeError, '88 analytics'):
+            check_selection(events, [name])
+        option = 'Hide VPN Pro banners'
+        skip = dict(type='log', level='WARN',
+                    message='Skipped Hide VPN Pro banners on com.opera.browser.beta 104.0.5262.91143. '
+                            'Requires Opera 105.1.5290.92006 or Opera Beta 105.1.5290.91889.')
+        check_snapshot_skips([skip], [option])
+        for bad in ([], [skip, skip], [dict(skip, level='INFO')], [dict(skip, message='Skipped something')]):
+            with self.assertRaises(RuntimeError):
+                check_snapshot_skips(bad, [option])
 
     def test_forced_selection_needs_both_guard_messages_once(self):
         events = [dict(type='log', level='INFO',

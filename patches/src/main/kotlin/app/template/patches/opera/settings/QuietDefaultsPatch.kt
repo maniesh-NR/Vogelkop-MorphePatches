@@ -15,6 +15,7 @@ import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.template.patches.opera.SNAPSHOT_BETA
 import app.template.patches.opera.SNAPSHOT_STABLE
+import app.template.patches.opera.supportsSnapshotPatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.iface.instruction.*
@@ -96,6 +97,7 @@ private fun defaultsPatch(name: String, description: String, keys: Set<String>, 
 ) {
     compatibleWith(SNAPSHOT_STABLE, SNAPSHOT_BETA)
     execute {
+        if (!supportsSnapshotPatch(name)) return@execute
         var changed = false
         classDefForEach { cls ->
             if (cls.type != "Lcom/opera/android/settings/SettingsManager;") return@classDefForEach

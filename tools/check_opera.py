@@ -1,4 +1,4 @@
-"""Check a Beta 105 Manager export or compare a standalone Opera APK to stock, offline."""
+"""Check a Beta 104 or 105 Manager export or compare a standalone Opera APK to stock, offline."""
 import argparse
 import json
 from pathlib import Path
@@ -8,7 +8,7 @@ import zipfile
 import zlib
 
 from audit_opera import PACKAGES, ROOT, select
-from check_beta_startup import BETA, VERSION, REPATCH, check_apk, check_device
+from check_beta_startup import BETA, VERSION_CODES, REPATCH, check_apk, check_device
 from check_manager_apk import manifest
 from check_snapshot_catalog import index
 from compare_stock import compare, read
@@ -58,7 +58,7 @@ def check(path, catalog, defaults=False, patches=(), device=None):
             package, version = root.get('package'), root.get('versionName', '')
             if package not in BROWSERS or not re.fullmatch(r'[0-9]+(?:[.][0-9]+)+', version):
                 issues.append('Unknown Opera package or version.')
-                actions.append('Choose an original supported Opera build or a Beta 105 export.')
+                actions.append('Choose an original supported Opera build or a Beta 104 or 105 export.')
                 return report
             report.update(browser=BROWSERS[package], package=package, version=version)
             report.update(selection(catalog, package, version, defaults, list(patches)))
@@ -78,8 +78,8 @@ def check(path, catalog, defaults=False, patches=(), device=None):
                 actions.append(REPATCH if package == BETA else 'Use a standalone APK.')
                 return report
             if package == BETA:
-                if version != VERSION:
-                    issues.append('Only the Beta 105.1.5290.91889 export is covered.')
+                if version not in VERSION_CODES:
+                    issues.append('Only Beta exports for ' + ' and '.join(VERSION_CODES) + ' are covered.')
                     actions.append('Check the exact browser version in Manager.')
                     return report
                 try:

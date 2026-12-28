@@ -12,7 +12,7 @@ import warnings
 import xml.etree.ElementTree as ET
 import zipfile
 
-from check_beta_startup import BETA, ENGINE, REPATCH, VERSION
+from check_beta_startup import BETA, ENGINE, REPATCH, VERSION, VERSION_104
 from check_opera import ROOT, check, main, selection
 from check_snapshot_catalog import index
 
@@ -55,6 +55,28 @@ class PreflightTest(unittest.TestCase):
         self.assertEqual((len(r['defaults']), len(r['optional']), len(r['requested'])), (7, 10, 8))
         self.assertEqual(r['status'], 'static_checks_passed')
         self.assertEqual(r['launch'], 'untested')
+
+    def test_beta_104_engine_and_selection_are_build_specific(self):
+        self.root.attrib.update(versionName=VERSION_104, versionCode='1910404306')
+        self.fixture(b'104')
+        with patch('check_beta_startup.ENGINE_SHA_104', hashlib.sha256(b'104').hexdigest()):
+            result = self.report(defaults=True)
+            self.assertEqual(result['status'], 'static_checks_passed')
+            self.assertEqual(len(result['defaults']), 9)
+            self.assertEqual(result['launch'], 'untested')
+            four = ['Disable live scores by default', 'Enable ad blocking on first use',
+                    'Hide VPN Pro banners', 'Local appearance without daily check-ins']
+            result = self.report(defaults=True, patches=four)
+            self.assertEqual(result['status'], 'blocked')
+            self.assertEqual(result['unavailable'], sorted(four))
+            with patch.dict(self.root.attrib, versionCode='1910506306'):
+                self.assertEqual(self.report()['status'], 'blocked')
+            with patch.dict(self.root.attrib, requiredSplitTypes='base__density'):
+                self.assertEqual(self.report()['status'], 'blocked')
+            self.fixture(b'engine')
+            self.assertIn('differs from stock Beta 104', self.report()['issues'][0])
+            self.fixture(None)
+            self.assertIn('Missing ARMv7', self.report()['issues'][0])
 
     def test_stripped_altered_compressed_and_misaligned(self):
         for args, issue in [((None,), 'Missing ARMv7'), ((b'other',), 'differs'),

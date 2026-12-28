@@ -2,13 +2,15 @@
 
 Use Python 3.11 or newer from the root of the matching Vogelkop checkout. These commands read local files without installing the APK or contacting a server. They do not verify an APK signature or launch the browser.
 
-## Check a Beta 105 export
+## Check a Beta 104 or 105 export
 
-Use the **single APK exported by Manager** for Beta 105.1.5290.91889. The original input to Manager must be the complete 47-APK archive. A split archive or an isolated base is unsuitable for this check.
+Use the **single APK exported by Manager** for Beta 104.0.5262.91143 or 105.1.5290.91889. The original input to Manager must be the complete 47-APK archive. A split archive or an isolated base is unsuitable for this check.
 
 ```bash
-python3 tools/check_opera.py export.apk --defaults --patch 'Hide VPN Pro banners'
+python3 tools/check_opera.py export.apk --defaults
 ```
+
+For [Beta 104](beta-104-manager.md), leave the 105-only options off. The checker rejects an unsupported requested selection even when the candidate safely skips those edits. Use `--patch 'Startup diagnostics'` alone for a diagnostics-only run.
 
 With the intended Android device connected, add its actual ABI and Android API level. Leave the second argument quoted even if it is empty.
 
@@ -36,7 +38,7 @@ python3 tools/check_opera.py stock.apk --defaults --json
 python3 tools/check_opera.py stock.apk --patch 'External download manager'
 ```
 
-For Stable, Mini and GX, use the original standalone APK. The checker compares stock markers and the file digest to the recorded snapshot for that browser. A different version can have exact patch targets and still require review because its digest differs. Only the Beta export has a device ABI check.
+For Stable, Mini and GX, use the original standalone APK. The checker compares stock markers and the file digest to the recorded snapshot for that browser. A different version can have exact patch targets and still require review because its digest differs. Only the Beta exports have a device ABI check.
 
 The report separates exact defaults, optional patches and the selection you supply. Use `--defaults` to include defaults and repeat `--patch` for additional names. Omit both to leave the selection unspecified. The tool cannot recover which patches actually ran from an APK. Use the [Manager test](modal-beta-testing.md) for execution evidence.
 

@@ -1,5 +1,9 @@
 # NEXT_SESSION.md — working memory / handoff
 
+## 2026-12-28 Beta 104 patching and launch
+
+[Beta 104 findings and test procedure](../../docs/beta-104-manager.md). The four reported overrides each fail on v1.6.1. The candidate skips all ten 105-only options on incompatible versions before edits. Beta 104 stock engine and DEX checks passed on the host. A stripped export and the incomplete base were both rejected. The phone launch failure remains unexplained. Compare stock and diagnostics-only on compatible ARM before trying more patches. Rebuild from the revised sources before any release. Retain the current release identity and keep Actions off.
+
 ## 2026-12-28 v1.7.0 runtime handoff
 
 Use Codespaces with at least four cores and 8 GB RAM. GitHub offered four cores with 16 GB but disabled creation and startup. Do not start more Modal runs. Recover the existing logs if available before rerunning patched GX and the five Stable cases. See [the independent checks](../../docs/v1.7.0-testing.md#independent-checks-on-28-december) for the local resource comparison and why the emulator boots add no Android passes. Keep v1.6.1 stable, Actions off and the signing identity unchanged pending verification.

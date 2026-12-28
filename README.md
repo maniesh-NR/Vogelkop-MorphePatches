@@ -6,6 +6,8 @@
 
 > **[v1.6.1](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.6.1)** improves Beta startup safety and documents Morphe Manager ABI handling. Verify the [new signing key](morphe-signing.pub). **Disable native library stripping for Beta 105; actual ARM-device startup remains unverified.** See [testing notes](docs/v1.6.1-testing.md).
 
+For **Opera Beta 104.0.5262.91143**, use the full stock APKM and turn **Strip unused native libraries** off. Leave the 105-only live scores, first-use ad blocking, VPN Pro banners and local appearance patches off in v1.6.1. See [Beta 104 patching and startup checks](docs/beta-104-manager.md).
+
 For **Opera Beta 105.1.5290.91889**, check the selection after **Proceed anyway**. On published bundles through v1.6.1, manually deselect **Ignore browser boot failures** and **Hide broken installation dialog**. Keep **Strip unused native libraries** off. This archive requires native 32-bit ARM support. See the [Manager comparison and device checks](docs/modal-beta-testing.md).
 
 Morphe patches repository. This project is named after the Vogelkop bowerbird, a
@@ -39,7 +41,7 @@ APKs, including the full decompressed partner whitelists.
 
 ## Check an APK before installation
 
-Run `python3 tools/check_opera.py export.apk` from this checkout with Python 3.11 or newer. For Beta 105 use the APK exported by Manager. For Stable, Mini and GX use the standalone stock APK. See [device checks, patch selection and JSON output](docs/check-opera.md) and [v1.7.0 candidate results](docs/v1.7.0-testing.md).
+Run `python3 tools/check_opera.py export.apk` from this checkout with Python 3.11 or newer. For Beta 104 and 105 use the APK exported by Manager. For Stable, Mini and GX use the standalone stock APK. See [device checks, patch selection and JSON output](docs/check-opera.md) and [v1.7.0 candidate results](docs/v1.7.0-testing.md).
 
 ## Verification & development tracks (read this first)
 

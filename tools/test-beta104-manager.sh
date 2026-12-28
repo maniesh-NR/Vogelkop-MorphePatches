@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Run from the repository root. Compare a clean selection with incompatible overrides.
+set -euo pipefail
+manager=${1:?Provide the Manager 2.13.0 APK}
+apkm=${2:?Provide the complete stock Beta 104 APKM}
+bundle=${3:?Provide the candidate patch bundle}
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+runner=(python3 -B tools/test_beta_manager.py --beta104 --manager "$manager" --apkm "$apkm"
+        --bundle "$bundle" --catalog patches-list.json)
+for mode in defaults four all; do
+    args=()
+    if [[ $mode != defaults ]]; then args=(--force-snapshot "$mode"); fi
+    "${runner[@]}" "${args[@]}" >"$tmp/$mode.log" 2>&1 || {
+        tail -12 "$tmp/$mode.log" >&2
+        exit 1
+    }
+    grep '^ABP ' "$tmp/$mode.log" >"$tmp/$mode.hashes"
+    grep '^DEX ' "$tmp/$mode.log" >>"$tmp/$mode.hashes"
+    cmp "$tmp/defaults.hashes" "$tmp/$mode.hashes"
+    echo "PASS Beta 104 $mode selection, engine, DEX and ABP manifest"
+done
+if "${runner[@]}" --strip >"$tmp/strip.log" 2>&1; then
+    echo 'Unexpected success on stripped APK' >&2
+    exit 1
+fi
+grep -q 'Patched APK lost the required ARMv7 Opera engine' "$tmp/strip.log" || {
+    tail -12 "$tmp/strip.log" >&2
+    exit 1
+}
+echo 'PASS stripped APK rejected for missing engine'

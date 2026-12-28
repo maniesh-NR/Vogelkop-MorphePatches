@@ -18,6 +18,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.template.patches.opera.SNAPSHOT_STABLE
+import app.template.patches.opera.supportsSnapshotPatch
 import app.template.patches.opera.SNAPSHOT_BETA
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21s
 
@@ -84,6 +85,7 @@ val quietPro = patch(
 ) {
     compatibleWith(SNAPSHOT_STABLE, SNAPSHOT_BETA)
     execute {
+        if (!supportsSnapshotPatch("Hide VPN Pro banners")) return@execute
         var hooks = 0
         classDefForEach { cls ->
             when (cls.type) {
@@ -121,6 +123,7 @@ val localAppearance = patch(
 ) {
     compatibleWith(SNAPSHOT_STABLE, SNAPSHOT_BETA)
     execute {
+        if (!supportsSnapshotPatch("Local appearance without daily check-ins")) return@execute
         val wallpaper = setOf("Lj44;", "Ljx1;", "Lv0n;", "Lwtn;", "Lfxn;", "Lqx1;", "Ls44;", "Lzsn;")
         val found = mutableSetOf<String>()
         var icons = 0
