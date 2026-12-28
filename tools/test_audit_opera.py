@@ -95,5 +95,4 @@ class CatalogAudit(unittest.TestCase):
         self.assertEqual(actual, {
             ("com.opera.browser", "APK"): ["103.3.5234.91185"],
             ("com.opera.browser", "APKM"): ["103.3.5234.91185"],
-            ("com.opera.browser.beta", "APKM"): ["104.0.5262.91143"],
         })

@@ -77,19 +77,17 @@ def check_selection(events, requested, version=VERSION):
         raise RuntimeError(f'Manager selection mismatch: expected {requested}, got {completed}, counts {counts}')
 
 
-# The unsupported-version dialog permits old default patches in Expert mode.
-STARTUP_GUARDS = {
-    'Hide broken installation dialog': 'installation warning',
-    'Ignore browser boot failures': 'boot failure callbacks',
-}
+# A saved selection can request both former Beta defaults. Manager filters
+# whole packages before execution, even with an Expert mode version override.
+STARTUP_GUARDS = ('Hide broken installation dialog', 'Ignore browser boot failures')
 
 
-def check_guards(events):
-    messages = Counter(e.get('message') for e in events
-                       if e.get('type') == 'log' and e.get('level') == 'INFO')
-    for name, item in STARTUP_GUARDS.items():
-        if messages[f'Opera: unsupported startup target, preserving stock {item}.'] != 1:
-            raise RuntimeError(f'Missing or duplicate startup guard for {name}')
+def check_guards(events, expected, version=VERSION):
+    if set(expected).intersection(STARTUP_GUARDS):
+        raise RuntimeError('Baseline unexpectedly includes a Beta startup rewrite')
+    # Require the exact remaining set and count. Neither retired patch may run,
+    # and dropping any of the supported patches must still fail the test.
+    check_selection(events, expected, version)
 
 
 def check_snapshot_skips(events, forced):
@@ -143,8 +141,8 @@ def main():
     p.add_argument('patches', nargs='*')
     args = p.parse_args()
     version = VERSION_104 if args.beta104 else VERSION
-    if (args.beta104 and args.force_startup) or (args.force_snapshot and not args.beta104):
-        p.error('Use --force-startup with Beta 105 or --force-snapshot with --beta104')
+    if args.force_snapshot and not args.beta104:
+        p.error('Use --force-snapshot with --beta104')
     if args.catalog:
         args.patches = release_defaults(json.loads(args.catalog.read_text()), version) + args.patches
     if not args.patches or len(set(args.patches)) != len(args.patches):
@@ -185,13 +183,12 @@ def main():
         for event in events:
             if event.get('type') == 'log' and event.get('level') in ('WARN', 'WARNING', 'ERROR', 'SEVERE'):
                 print(event['level'], event.get('message', ''))
-        check_selection(events, requested, version)
+        if args.force_startup:
+            check_guards(events, args.patches + forced, version)
+        else:
+            check_selection(events, requested, version)
         if args.beta104:
             check_snapshot_skips(events, forced)
-        if args.force_startup:
-            # The two extra patches must explicitly decline to edit this build.
-            # The export preflight below still validates the original selection.
-            check_guards(events)
         expected = engine_digest(d/'merged.apk')
         if expected != (ENGINE_SHA_104 if args.beta104 else ENGINE_SHA):
             raise RuntimeError('Merged APK engine does not match the pinned stock engine')

@@ -159,14 +159,6 @@ internal val BOOT_STABLE_APKM = Compatibility(
     targets = listOf(AppTarget(version = "103.3.5234.91185")),
 )
 
-internal val BOOT_BETA_APKM = Compatibility(
-    name = "Opera Browser Beta",
-    packageName = "com.opera.browser.beta",
-    apkFileType = ApkFileType.APKM,
-    appIconColor = 0xC15746,
-    targets = listOf(AppTarget(version = "104.0.5262.91143")),
-)
-
 // Only these two Mini patches passed application on both snapshots.
 internal val MINI_PERMISSIONS_AND_MEASUREMENT = Compatibility(
     name = "Opera Mini",

@@ -62,7 +62,7 @@ class PreflightTest(unittest.TestCase):
         with patch('check_beta_startup.ENGINE_SHA_104', hashlib.sha256(b'104').hexdigest()):
             result = self.report(defaults=True)
             self.assertEqual(result['status'], 'static_checks_passed')
-            self.assertEqual(len(result['defaults']), 9)
+            self.assertEqual(len(result['defaults']), 7)
             self.assertEqual(result['launch'], 'untested')
             four = ['Disable live scores by default', 'Enable ad blocking on first use',
                     'Hide VPN Pro banners', 'Local appearance without daily check-ins']
@@ -164,9 +164,17 @@ class PreflightTest(unittest.TestCase):
             self.assertEqual(main([str(self.apk)]), 1)
         self.assertIn('Unreadable APK', stream.getvalue())
 
-    def test_v161_catalog_parity(self):
+    def test_v161_catalog_delta_only_removes_beta_startup_overrides(self):
         # Canonical patches array at f3f175d57fe9d44e84dfcb90f4e3951274bbab23.
         self.assertEqual(len(index(self.catalog)), 28)
+        # Restore only the two retired rows before comparing to the old fingerprint.
+        for name in ('Ignore browser boot failures', 'Hide broken installation dialog'):
+            row = next(p for p in self.catalog['patches'] if p['name'] == name)
+            row['compatiblePackages'].append(dict(
+                packageName=BETA, name='Opera Browser Beta', description=None, apkFileType='APKM',
+                appIconColor='#C15746', signatures=None, formFactor='MOBILE',
+                targets=[dict(version=VERSION_104, versionCodes=None, isExperimental=False,
+                              minSdk=None, description=None)]))
         data = json.dumps(self.catalog['patches'], sort_keys=True, separators=(',', ':')).encode()
         self.assertEqual(hashlib.sha256(data).hexdigest(),
                          '01813a5cd89944dfa6a3673595e0936a5b8c8770a17f53ae91b0710f20532f6f')

@@ -759,24 +759,6 @@
               "description": null
             }
           ]
-        },
-        {
-          "packageName": "com.opera.browser.beta",
-          "name": "Opera Browser Beta",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#C15746",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "104.0.5262.91143",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
         }
       ],
       "options": []
@@ -816,24 +798,6 @@
           "targets": [
             {
               "version": "103.3.5234.91185",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.opera.browser.beta",
-          "name": "Opera Browser Beta",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#C15746",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "104.0.5262.91143",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

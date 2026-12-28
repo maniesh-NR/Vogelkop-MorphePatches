@@ -1,15 +1,27 @@
 # Last backup manifest
 
-- Backup (UTC) 2026-12-28T22:24:46Z
-- Base commit `ab3b4acb9ce6d57733859e51111ba92f9edf3fbb`
+- Backup (UTC) 2026-12-28T23:57:11Z
+- Base commit `2e137633725782e285cfe40050a8838c14f96dbd`
 - Public mirror at `harness/backup/sandbox` with 16 tracked files
 - Transport `connector`
 
 ## Changed paths (first 60)
 
 ```
-M	docs/beta-104-manager.md
-M	harness/state/NEXT_SESSION.md
-M	tools/beta_browse.py
-M	tools/test_beta_browse.py
+M	extensions/diag.mpe
+M	extensions/extension/src/main/java/app/template/extension/diag/StartupDiag.kt
+M	patches-list.json
+M	patches/src/main/kotlin/app/template/patches/opera/OperaCompat.kt
+M	patches/src/main/kotlin/app/template/patches/opera/startup/HideBrokenInstallationDialogPatch.kt
+M	patches/src/main/kotlin/app/template/patches/opera/startup/IgnoreBrowserBootFailuresPatch.kt
+M	patches/src/main/kotlin/app/template/patches/opera/startup/StartupTargets.kt
+M	patches/src/main/resources/extensions/diag.mpe
+M	tools/build_extension.sh
+A	tools/check_diag_dex.py
+M	tools/test-beta104-manager.sh
+M	tools/test_audit_opera.py
+M	tools/test_beta_manager.py
+M	tools/test_beta_manager_gate.py
+M	tools/test_check_opera.py
+A	tools/test_diag_dex.py
 ```

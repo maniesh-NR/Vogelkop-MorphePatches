@@ -9,7 +9,7 @@ from test_beta_manager import (ENGINE, VERSION_104, check_guards, check_host, ch
 
 
 class BetaManagerGateTest(unittest.TestCase):
-    def test_beta_105_keeps_startup_warnings(self):
+    def test_all_beta_versions_keep_startup_warnings(self):
         import json
         catalog = pathlib.Path(__file__).resolve().parents[1] / 'patches-list.json'
         patches = json.loads(catalog.read_text())['patches']
@@ -18,7 +18,7 @@ class BetaManagerGateTest(unittest.TestCase):
             beta = [t['version'] for p in patch['compatiblePackages']
                     if p['packageName'] == 'com.opera.browser.beta'
                     for t in p['targets']]
-            self.assertEqual(beta, ['104.0.5262.91143'])
+            self.assertEqual(beta, [])
 
     def test_catalog_defaults_are_specific_to_beta_105(self):
         def patch(name, enabled=True, version='105.1.5290.91889', package='com.opera.browser.beta'):
@@ -74,14 +74,19 @@ class BetaManagerGateTest(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 check_snapshot_skips(bad, [option])
 
-    def test_forced_selection_needs_both_guard_messages_once(self):
-        events = [dict(type='log', level='INFO',
-                       message=f'Opera: unsupported startup target, preserving stock {item}.')
-                  for item in ('installation warning', 'boot failure callbacks')]
-        check_guards(events)
-        for bad in (events[:1], events[1:], events * 2, [events[0], dict(events[1], level='WARN')]):
+    def test_manager_filters_only_the_two_retired_startup_patches(self):
+        keep = ['Startup diagnostics']
+        patch = dict(type='patch', name=keep[0])
+        done = dict(type='patches_done', count=1)
+        check_guards([patch, done], keep)
+        with self.assertRaises(RuntimeError):
+            check_guards([dict(done, count=0)], keep)
+        for name in ('Hide broken installation dialog', 'Ignore browser boot failures'):
+            extra = dict(patch, name=name)
             with self.assertRaises(RuntimeError):
-                check_guards(bad)
+                check_guards([patch, extra, dict(done, count=2)], keep)
+            with self.assertRaises(RuntimeError):
+                check_guards([extra, done], [name])
 
     def test_guard_comparison_includes_secondary_dex_and_excludes_zip_metadata(self):
         with tempfile.TemporaryDirectory() as temp:

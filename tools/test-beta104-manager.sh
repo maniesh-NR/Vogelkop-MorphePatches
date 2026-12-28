@@ -8,9 +8,12 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 runner=(python3 -B tools/test_beta_manager.py --beta104 --manager "$manager" --apkm "$apkm"
         --bundle "$bundle" --catalog patches-list.json)
-for mode in defaults four all; do
+for mode in defaults four all restored; do
     args=()
-    if [[ $mode != defaults ]]; then args=(--force-snapshot "$mode"); fi
+    case "$mode" in
+        four|all) args=(--force-snapshot "$mode") ;;
+        restored) args=(--force-startup --force-snapshot four) ;;
+    esac
     "${runner[@]}" "${args[@]}" >"$tmp/$mode.log" 2>&1 || {
         tail -12 "$tmp/$mode.log" >&2
         exit 1
