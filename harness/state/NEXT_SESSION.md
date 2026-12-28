@@ -1,5 +1,9 @@
 # NEXT_SESSION.md — working memory / handoff
 
+## 2026-12-28 v1.7.0 runtime handoff
+
+Use Codespaces with at least four cores and 8 GB RAM. GitHub offered four cores with 16 GB but disabled creation and startup. Do not start more Modal runs. Recover the existing logs if available before rerunning patched GX and the five Stable cases. See [the independent checks](../../docs/v1.7.0-testing.md#independent-checks-on-28-december) for the local resource comparison and why the emulator boots add no Android passes. Keep v1.6.1 stable, Actions off and the signing identity unchanged pending verification.
+
 ## 2026-12-27 v1.7.0 release verification
 
 PR #16 merged at `5f8fb753bb78eea534a1eba8496918c92054bb56`. [The candidate report](../../docs/v1.7.0-testing.md) records the earlier Codespaces revision and its separate launch comparisons. The merged revision passed the clean DEX build, 75 Python regressions, 13 positive Manager selections without warnings, forced selection DEX equality and stripping rejection. The initial and merged Stable 103 outputs matched all 7,300 non-META-INF payloads of the v1.6.1 patched output, including all ten DEX files. Stable 103 initially reproducibly crashed under ARM translation with the candidate, while stock survived the longer run. Stable 105 and GX reached onboarding; Mini lacked a matching ABI. Native phone navigation, storage persistence and real 1DM transfers remain outstanding. Do not treat earlier unsigned candidate bytes as the merged bundle. Keep Actions off and preserve the v1.6.1 identity. The stable release remains v1.6.1 until release verification succeeds.
