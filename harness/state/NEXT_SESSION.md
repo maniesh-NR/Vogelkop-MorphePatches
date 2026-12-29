@@ -1,5 +1,9 @@
 # NEXT_SESSION.md — working memory / handoff
 
+## 2026-12-29 Limrun Android 16
+
+See [Limrun verification](../../docs/v1.7.0-testing.md#limrun-android-16-live-verification). All six stock/default/direct Stable 103 and 105 runs reproduced the same stock ARM-vs-x86 warning on normal launch and Google incoming links. The direct exports skipped the purple screen; actual Stable browsing is still blocked. GX direct passed Google, fresh-profile incoming link, force-stop/relaunch and distinct localStorage cold/warm callbacks with no captured crash. Limrun has no ARMv7 ABI, so neither Beta nor Mini was uploaded or run. Seven test APKs were uploaded privately with six-hour expiration and the emulator was deleted. Keep PR 17 open, release v1.6.1 stable, Actions off and signing identity unchanged pending native ARM and other release checks.
+
 ## 2026-12-29 All browser families and Google navigation
 
 [Latest verification](../../docs/v1.7.0-testing.md#direct-launch-and-public-web-test). Expanded experimental **Skip welcome screen** to GX 3.3.19 and Mini 99.8/99.9 in addition to the four Stable and Beta builds. All seven Manager exports and route checks passed, and GX loaded Google after a clean install and again after force-stop. The other browser families still need compatible ARM runtime tests. GX 3.3.18 and unknown versions remain excluded. Keep the patch optional, retain diagnostic warnings, Actions disabled and current release identity. Keep release and PR 17 open until the device and signing gates pass.
