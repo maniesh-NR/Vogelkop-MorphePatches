@@ -1,5 +1,9 @@
 # NEXT_SESSION.md — working memory / handoff
 
+## 2026-12-29 Morphe prerelease channel
+
+Created dev at the verified v1.7.0-rc.1 release commit 01309408c8c1bd05d5edd1eb4cc99c54dfc03497. Morphe Manager selects main or dev patches-bundle.json per source; a GitHub prerelease alone is insufficient. Live main still reports 1.6.1; dev reports internal version 1.7.0 and the RC download URL. Both manifests retain the same signing key. Update dev only to an approved, verified preview or stable revision. Do not move the published RC tag. No Actions jobs ran.
+
 ## 2026-12-29 signed preview and Limrun Android 14
 
 [v1.7.0-rc.1](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.7.0-rc.1) is a manual-import pre-release, not Latest. All four public downloads and the unchanged v1.6.1 signing identity were verified. Beta 104/105 direct launch bypassed WelcomeActivity, but no Google page rendered. Stock and patched Mini could not install on the available ABI. The native ARM checks remain open. Keep PR 17 open and Actions disabled; before stable promotion update the candidate descriptor to the numeric tag and finish native ARM and Manager checks.
