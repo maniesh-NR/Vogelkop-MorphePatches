@@ -14,8 +14,8 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
  * Opera's browser engine ships INSIDE the (Play) base APK: an 84 MB
- * 32-bit `lib/armeabi-v7a/libopera.so` (plus a decoy 32-bit ELF in
- * `lib/arm64-v8a/` that forces every install onto the 32-bit ABI), so a
+ * 32-bit `lib/armeabi-v7a/libopera.so` (plus an ARM64 placeholder ELF in
+ * `lib/arm64-v8a/` that can advertise an unusable 64-bit ABI), so a
  * patched build loads it from its own APK exactly like a store build - the
  * patcher keeps the entry byte-identical, uncompressed and page-aligned.
  * Engine load/start is still coordinated by the MainLibraryBoot state machine

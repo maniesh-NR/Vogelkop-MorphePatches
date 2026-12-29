@@ -13,6 +13,7 @@ ENGINE_SHA_104 = 'c5a0a0053a99a6ae3d8b92fb882563d40134c85bc2d44541d9e4a04062d8da
 VERSION_CODES = {VERSION_104: '1910404306', VERSION: '1910506306'}
 REPATCH = 'Repatch the complete APKM with Strip unused native libraries off.'
 ENGINE = 'lib/armeabi-v7a/libopera.so'
+ARMV7_PATCH = 'Force ARMv7 engine on Beta 104'
 ENGINE_SHA = 'bfb962542bf43bf234ccef1bc901712d3f26918a55dea26c75797656f9d189ff'
 
 
@@ -49,7 +50,7 @@ def check_storage(raw, entry):
         raise RuntimeError('Opera engine lost its 16 KiB ZIP alignment')
 
 
-def check_apk(apk):
+def check_apk(apk, armv7_only=False):
     with open(apk, 'rb') as raw, zipfile.ZipFile(raw) as z:
         names = z.namelist()
         if len(set(names)) != len(names) or sum(e.file_size for e in z.infolist()) > 1024**3:
@@ -58,6 +59,10 @@ def check_apk(apk):
         check_manifest(root)
         version = root.get('versionName')
         expected = ENGINE_SHA_104 if version == VERSION_104 else ENGINE_SHA
+        if armv7_only and (version != VERSION_104 or any(
+                n.startswith('lib/') and n.endswith('.so') and not n.startswith('lib/armeabi-v7a/')
+                for n in names)):
+            raise RuntimeError('Expected Beta 104 ARMv7-only native layout after the ABI fix')
         if ENGINE not in names:
             raise RuntimeError('Missing ARMv7 Opera engine. ' + REPATCH)
         if any(n.endswith('/libopera.so') and n != ENGINE and n.startswith('lib/') for n in names):

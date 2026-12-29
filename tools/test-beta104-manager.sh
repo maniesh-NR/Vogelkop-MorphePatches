@@ -28,6 +28,16 @@ done
     exit 1
 }
 grep '^PASS direct launch' "$tmp/direct.log"
+if grep -q '"name": "Force ARMv7 engine on Beta 104"' patches-list.json; then
+    # The selected ABI patch removes the placeholders before final packaging.
+    # Keep stripping off on real devices until this path has been verified there.
+    "${runner[@]}" --strip >"$tmp/strip.log" 2>&1 || {
+        tail -12 "$tmp/strip.log" >&2
+        exit 1
+    }
+    grep '^PASS exact Beta 104 native library delta' "$tmp/strip.log"
+    exit 0
+fi
 if "${runner[@]}" --strip >"$tmp/strip.log" 2>&1; then
     echo 'Unexpected success on stripped APK' >&2
     exit 1

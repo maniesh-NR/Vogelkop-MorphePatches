@@ -12,7 +12,7 @@ import warnings
 import xml.etree.ElementTree as ET
 import zipfile
 
-from check_beta_startup import BETA, ENGINE, REPATCH, VERSION, VERSION_104
+from check_beta_startup import ARMV7_PATCH, BETA, ENGINE, REPATCH, VERSION, VERSION_104
 from check_opera import ROOT, check, main, selection
 from check_snapshot_catalog import index
 
@@ -62,7 +62,7 @@ class PreflightTest(unittest.TestCase):
         with patch('check_beta_startup.ENGINE_SHA_104', hashlib.sha256(b'104').hexdigest()):
             result = self.report(defaults=True)
             self.assertEqual(result['status'], 'static_checks_passed')
-            self.assertEqual(len(result['defaults']), 7)
+            self.assertEqual(len(result['defaults']), 8)
             self.assertEqual(result['launch'], 'untested')
             four = ['Disable live scores by default', 'Enable ad blocking on first use',
                     'Hide VPN Pro banners', 'Local appearance without daily check-ins']
@@ -77,6 +77,16 @@ class PreflightTest(unittest.TestCase):
             self.assertIn('differs from stock Beta 104', self.report()['issues'][0])
             self.fixture(None)
             self.assertIn('Missing ARMv7', self.report()['issues'][0])
+
+    def test_beta104_abi_fix_requires_armv7_only(self):
+        self.root.attrib.update(versionName=VERSION_104, versionCode='1910404306')
+        self.fixture(b'104')
+        with patch('check_beta_startup.ENGINE_SHA_104', hashlib.sha256(b'104').hexdigest()):
+            self.assertEqual(self.report(patches=[ARMV7_PATCH])['status'], 'static_checks_passed')
+            with zipfile.ZipFile(self.apk, 'a') as z:
+                z.writestr('lib/arm64-v8a/libdummy.so', b'placeholder')
+            self.assertEqual(self.report()['status'], 'static_checks_passed')
+            self.assertIn('ARMv7-only', self.report(patches=[ARMV7_PATCH])['issues'][0])
 
     def test_stripped_altered_compressed_and_misaligned(self):
         for args, issue in [((None,), 'Missing ARMv7'), ((b'other',), 'differs'),
@@ -187,7 +197,13 @@ class PreflightTest(unittest.TestCase):
 
     def test_v161_catalog_delta_is_limited_to_startup(self):
         # Canonical patches array at f3f175d57fe9d44e84dfcb90f4e3951274bbab23.
-        self.assertEqual(len(index(self.catalog)), 29)
+        self.assertEqual(len(index(self.catalog)), 30)
+        arm = next(p for p in self.catalog['patches'] if p['name'] == ARMV7_PATCH)
+        self.assertTrue(arm['default'])
+        self.assertEqual({(a['packageName'], a['apkFileType'], t['version'], t['isExperimental'])
+                          for a in arm['compatiblePackages'] for t in a['targets']},
+                         {(BETA, 'APKM', VERSION_104, True)})
+        self.catalog['patches'].remove(arm)
         skip = next(p for p in self.catalog['patches'] if p['name'] == 'Skip welcome screen')
         self.assertFalse(skip['default'])
         self.assertEqual({(a['packageName'], a['apkFileType'], t['version'], t['isExperimental'])

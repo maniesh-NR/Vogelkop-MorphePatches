@@ -8,7 +8,7 @@ import zipfile
 import zlib
 
 from audit_opera import PACKAGES, ROOT, select
-from check_beta_startup import BETA, VERSION_CODES, REPATCH, check_apk, check_device
+from check_beta_startup import ARMV7_PATCH, BETA, VERSION_CODES, REPATCH, check_apk, check_device
 from check_manager_apk import manifest
 from check_snapshot_catalog import index
 from compare_stock import compare, read
@@ -83,7 +83,7 @@ def check(path, catalog, defaults=False, patches=(), device=None):
                     actions.append('Check the exact browser version in Manager.')
                     return report
                 try:
-                    check_apk(path)
+                    check_apk(path, armv7_only=ARMV7_PATCH in requested)
                     report['packaging'] = 'Beta engine, manifest and ZIP checks passed'
                 except RuntimeError as exc:
                     report['packaging'] = 'failed'

@@ -5,6 +5,12 @@ Opera GX) are documented here. Versions follow the tags in this repository;
 each tag matches a GitHub release carrying the compiled `patches-<version>.mpp`
 bundle.
 
+## v1.7.1-rc.1 — Beta 104 startup test preview
+
+- Add an experimental, exact-build ARMv7 packaging fix to Beta 104.0.5262.91143. Remove only two verified ARM64 placeholders; preserve every real ARMv7 library and the stock startup failure path.
+- Manager 2.13.0 host tests passed for the fix alone and default patches plus Skip welcome screen. The fix-only stripping control also preserved the engine. Keep stripping disabled on devices until validated.
+- Physical ARM startup and Google navigation are unverified. Use the full APKM and do not enable the startup-error overrides. Signing identity remains unchanged.
+
 ## v1.7.0 candidate (unreleased)
 
 - Check Manager exports for missing or altered Beta engines, wrong ABI flags, compression, alignment and device requirements. Read the result as text or JSON.

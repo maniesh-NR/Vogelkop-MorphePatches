@@ -133,7 +133,7 @@ def main():
     p.add_argument('--manager', type=pathlib.Path, required=True)
     p.add_argument('--apkm', type=pathlib.Path, required=True)
     p.add_argument('--bundle', type=pathlib.Path, required=True)
-    p.add_argument('--strip', action='store_true', help='Negative control: Manager strips the real engine on a dual-ABI profile')
+    p.add_argument('--strip', action='store_true', help='Exercise Manager native library stripping (not recommended for device use)')
     p.add_argument('--beta104', action='store_true', help='Use the pinned Beta 104 APKM and Manager 2.13.0')
     p.add_argument('--force-snapshot', choices=('four', 'all'),
                    help='Force incompatible 105-only options on Beta 104 and verify every skip')
@@ -200,10 +200,24 @@ def main():
                        device=('arm64-v8a', 'armeabi-v7a', '36'))
         if report.get('version') != version:
             raise RuntimeError('Unexpected output version')
-        if args.strip and not (report['status'] == 'blocked' and
+        abi_fix = args.beta104 and 'Force ARMv7 engine on Beta 104' in requested
+        if args.strip and not abi_fix and not (report['status'] == 'blocked' and
                                any('Missing ARMv7 Opera engine' in issue for issue in report['issues'])):
             raise RuntimeError(f'Expected preflight to reject a stripped output: {report}')
         check_host(events, d/'patched.apk', expected)
+        if abi_fix:
+            def native_hashes(path):
+                with zipfile.ZipFile(path) as apk:
+                    return {n: hashlib.sha256(apk.read(n)).hexdigest()
+                            for n in apk.namelist()
+                            if n.startswith('lib/') and n.endswith('.so')}
+            before = native_hashes(d/'merged.apk')
+            after = native_hashes(d/'patched.apk')
+            removed = {'lib/arm64-v8a/libdummy.so', 'lib/arm64-v8a/libdummy_pangle.so'}
+            if before.keys() - after.keys() != removed or after != {
+                    name: sha for name, sha in before.items() if name not in removed}:
+                raise RuntimeError('Native library delta differs from the pinned Beta 104 fix')
+            print('PASS exact Beta 104 native library delta')
         if report['status'] != 'static_checks_passed':
             raise RuntimeError(f'Output check failed: {report}')
         mode = 'direct' if 'Skip welcome screen' in requested else 'stock'

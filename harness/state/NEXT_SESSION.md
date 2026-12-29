@@ -1,3 +1,16 @@
+## 2026-12-29 — Beta 104 startup preview v1.7.1-rc.1
+
+Exact Beta 104 APKM includes its real ARMv7 engine and two ARM64 placeholder libraries.
+The experimental patch validates stock engine and stub digests, removes only those stubs,
+preserves real libraries, and does not suppress startup failures. Manager 2.13.0 host
+tests passed for the patch alone and default selection plus Skip welcome screen (native
+byte comparison, ZIP, APK signing and alignment). The fix-only stripping control also
+preserved the engine. Keep stripping off on device. Physical startup and Google navigation
+are still unverified. 83 Python regressions passed. Built Android bundle, recovered and
+verified the unchanged key, signed the bundle and checked companion hashes. Release
+and dev update are pending verification. Keep main stable, Actions disabled, PR #17 open.
+No private test inputs or recovery material belong in the public repository.
+
 # NEXT_SESSION.md — working memory / handoff
 
 ## 2026-12-29 Morphe prerelease channel
