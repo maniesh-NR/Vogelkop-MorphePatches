@@ -1,8 +1,8 @@
 # NEXT_SESSION.md — working memory / handoff
 
-## 2026-12-29 physical-device preview preparation
+## 2026-12-29 signed preview and Limrun Android 14
 
-Owner requested an early test release while Limrun finishes Beta and Mini. Prepared the exact 3d468da Android bundle (internal version 1.7.0) using the recovered and verified v1.6.1 Ed25519 identity, no rotation. Candidate descriptor and hashes on PR 17 target v1.7.0-rc.1 only; main and v1.6.1 stay stable. Publish as a prerelease, not Latest, after verifying all four uploads. Before stable promotion update the descriptor to the final numeric tag and complete the remaining native ARM and Manager checks. Keep Actions disabled.
+[v1.7.0-rc.1](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.7.0-rc.1) is a manual-import pre-release, not Latest. All four public downloads and the unchanged v1.6.1 signing identity were verified. Beta 104/105 direct launch bypassed WelcomeActivity, but no Google page rendered. Stock and patched Mini could not install on the available ABI. The native ARM checks remain open. Keep PR 17 open and Actions disabled; before stable promotion update the candidate descriptor to the numeric tag and finish native ARM and Manager checks.
 
 ## 2026-12-29 Limrun Android 16
 
