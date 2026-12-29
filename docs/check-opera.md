@@ -8,6 +8,8 @@ Use the **single APK exported by Manager** for Beta 104.0.5262.91143 or 105.1.52
 
 ```bash
 python3 tools/check_opera.py export.apk --defaults
+# For an export with the optional direct launch patch
+python3 tools/check_opera.py export.apk --defaults --patch "Skip welcome screen"
 ```
 
 For [Beta 104](beta-104-manager.md), leave the 105-only options off. On both Beta builds leave **Ignore browser boot failures** and **Hide broken installation dialog** off. The checker rejects an unsupported requested selection even when the candidate safely skips those edits. Use `--patch 'Startup diagnostics'` alone for a diagnostics-only run.

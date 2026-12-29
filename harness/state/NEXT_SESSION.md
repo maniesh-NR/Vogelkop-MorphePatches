@@ -1,8 +1,14 @@
 # NEXT_SESSION.md — working memory / handoff
 
-## PR 17 startup investigation
+## 2026-12-29 Direct launch and release checks
 
-[The current comparison](../../docs/v1.7.0-testing.md#pr-17-verification) supersedes the preparation notes. Commit 9644acd retires the two Beta startup overrides and restores diagnostics. The nine-default Beta 104 export entered a success callback after engine failure and then failed on JNI. With both overrides off the Android 14 emulator showed the stock installation warning. It lacks 32-bit ARM. Keep the A50 cause open. See [device procedure](../../docs/beta-104-manager.md). Patched GX navigation and restart passed. Stable stock failed twice on both versions on that emulator. Keep v1.6.1 stable, preserve the key and keep Actions off until the release checks pass.
+Use [the latest results](../../docs/v1.7.0-testing.md#pr-17-verification) for PR 17 at 3c3dde0. **Skip welcome screen** is opt-in on four exact builds. Both startup overrides are off by default on Stable and unavailable on Beta. The catalog has 29 entries. The local Android build, Manager host comparisons and regression tests passed. Revyl showed the welcome screen change and preserved error dialogs on Beta 104 and both Stable builds. GX passed local navigation and storage after restart.
+
+Keep PR 17 open, v1.6.1 stable, Actions disabled and the release key unchanged. On compatible hardware, compare stock and default Stable 103 and 105 through a page load and storage after restart. Repeat from a clean profile with direct launch and an incoming link. For Beta 104 use a device with native ARMv7 support, the full APKM and no library stripping. The Galaxy A50 cause remains unconfirmed. [Complete the signing and Manager upgrade checks](../../docs/v1.7.0-testing.md#what-still-blocks-promotion) before publication. Keep the APKs and raw logs private.
+
+## Earlier PR 17 startup investigation
+
+[The first comparison](../../docs/v1.7.0-testing.md#earlier-pr-17-verification) supersedes the preparation notes. Commit 9644acd retires the two Beta startup overrides and restores diagnostics. The nine-default Beta 104 export entered a success callback after engine failure and then failed on JNI. With both overrides off the Android 14 emulator showed the stock installation warning. It lacks 32-bit ARM. Keep the A50 cause open. See [device procedure](../../docs/beta-104-manager.md). Patched GX navigation and restart passed. Stable stock failed twice on both versions on that emulator. Keep v1.6.1 stable, preserve the key and keep Actions off until the release checks pass.
 
 ## 2026-12-28 PR 17 test preparation
 

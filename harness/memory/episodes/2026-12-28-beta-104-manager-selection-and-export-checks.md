@@ -14,3 +14,9 @@
 
 - Reproduced a failed boot followed by an invalid JNI call on a 64-bit-only Android 14 emulator. Preserved Beta failure callbacks and the warning. Removed Kotlin runtime member dependencies from the diagnostics DEX.
 - [Checks and limits](../../../docs/beta-104-manager.md). No Galaxy A50 trace or verified native ARM launch. No release, signing or Actions changes.
+
+## 29 December follow-up
+
+- Added **Skip welcome screen** for both launcher and incoming-link startup. Validated the two branches on eight Manager exports. The optional patch adds no acceptance writes. Stable now leaves both startup overrides off by default.
+- [Unsigned Android build and device comparisons](../../../docs/v1.7.0-testing.md#pr-17-verification). The purple screen disappeared with the option on in Beta 104 and Stable 103 and 105. Engine errors remained visible. Patched GX completed both loopback page checks on Android 17.
+- Still need Stable browsing and persistent storage on compatible hardware, followed by Manager trust and release verification. Keep the A50 report open.

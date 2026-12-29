@@ -2,6 +2,21 @@
 
 These checks cover **104.0.5262.91143** (build 1910404306) and Morphe Manager 2.13.0. A failure inside Manager and a crash after the Opera splash screen require separate evidence.
 
+## Skip welcome screen
+
+In the v1.7.0 candidate, select **Skip welcome screen** in Manager before patching. Keep **Ignore browser boot failures** and **Hide broken installation dialog** off, including in saved selections. On Beta, use the complete APKM and turn off **Strip unused native libraries**.
+
+| Input | Exact versions |
+| --- | --- |
+| Opera Stable standalone APK | 103.3.5234.91185 and 105.1.5290.92006 |
+| Opera Beta APKM | 104.0.5262.91143 and 105.1.5290.91889 |
+
+The option routes both a normal launch and an incoming link past the first-run welcome activity. The patch adds no acceptance or data-sharing writes. It leaves language installation, engine startup and failure reporting intact. Users who want to review setup choices should leave it off. The operating system can still briefly display a launch icon.
+
+In the Android 14 comparison on Beta 104, the default export showed the purple welcome screen behind the installation warning. Enabling the option removed the purple screen and terms text. The warning remained because the test device lacked a compatible engine ABI. [See the candidate results](v1.7.0-testing.md#pr-17-verification).
+
+On a compatible device, try a clean profile, then open a link from another app. Confirm that the start page and link load without the welcome flow. Verify page storage after a force-stop. If an engine error appears, check the APK and supported ABIs. Skipping the welcome flow cannot make a missing native library load.
+
 ## Trying v1.6.1
 
 1. Preserve your existing browser data. Use a separate test device or isolated installation and confirm that the same stock build opens there first.
@@ -12,7 +27,7 @@ These checks cover **104.0.5262.91143** (build 1910404306) and Morphe Manager 2.
 
 ### Verify a restart with ADB
 
-On a dedicated ARM device, complete onboarding first. Connect the device and run the following command once for stock and again for each isolated test install. The script force-stops Opera Beta twice. It leaves the browser profile intact.
+On a dedicated ARM device, complete onboarding if it appears. With **Skip welcome screen** selected, confirm the browser opens directly. Connect the device and run the following command once for stock and again for each isolated test install. The script force-stops Opera Beta twice. It leaves the browser profile intact.
 
 ```bash
 python3 tools/beta_browse.py DEVICE_SERIAL --version 104.0.5262.91143
@@ -58,7 +73,7 @@ The old diagnostic extension failed to initialize on `kotlin.Unit.INSTANCE` and 
 
 ## Candidate regression
 
-The revised code checks the actual package and version before editing settings, banner hooks, appearance or Site Fixes. Manager logs a skip warning for each unsupported option. A skipped option makes no feature change. The two startup overrides no longer target Beta. This leaves seven defaults on 104. The other catalog records retain their v1.6.1 targets and defaults.
+The revised code checks the actual package and version before editing settings, banner hooks, appearance or Site Fixes. Manager logs a skip warning for each unsupported option. A skipped option makes no feature change. The two startup overrides no longer target Beta. This leaves seven defaults on 104. Both overrides are also off by default on Stable. **Skip welcome screen** is a separate opt-in entry.
 
 Run from the project root with Python 3.11+, Java 25, the official Manager 2.13.0 APK, the matching stock APKM and a freshly built candidate.
 
@@ -66,6 +81,6 @@ Run from the project root with Python 3.11+, Java 25, the official Manager 2.13.
 bash tools/test-beta104-manager.sh manager.apk stock.apkm candidate.mpp
 ```
 
-The test compares defaults, defaults plus the four overrides, defaults plus all ten 105-only overrides, and a restored selection requesting both retired startup patches alongside the four reported options. It checks the terminal result, patch counts, skip warnings, 112 analytics rewrites, manifest flags, ZIP integrity, engine, DEX hashes and ad-blocking manifest. The stripping control must fail for a missing ARMv7 engine.
+The test compares defaults, defaults plus the four overrides, defaults plus all ten 105-only overrides, and a restored selection requesting both retired startup patches alongside the four reported options. It checks the terminal result, patch counts, skip warnings, 112 analytics rewrites, manifest flags, ZIP integrity, engine, DEX hashes and ad-blocking manifest. A separate export with **Skip welcome screen** must take the direct route in both startup activities and retain the original preference check. The stripping control must fail for a missing ARMv7 engine.
 
-The local development bundle produced identical hashes for all ten DEX files and the ad-blocking manifest across those selections. The 2.13.0 host also completed all ten optional patches plus defaults on supported Beta 105 (17 selections) and Stable 105 (18 selections) without skip warnings. Host tests do not cover on-phone patching or Android launch. No candidate release was signed.
+An earlier development bundle produced identical hashes for all ten DEX files and the ad-blocking manifest across those selections. The 2.13.0 host also completed all ten optional patches plus defaults on supported Beta 105 (17 selections) and Stable 105 (18 selections) without skip warnings. The current [Android bundle results](v1.7.0-testing.md) cover the new optional route separately. Host tests do not cover on-phone patching or Android launch. No candidate release was signed.
