@@ -1,6 +1,6 @@
 # 🧩 Opera patches
 
-> The [candidate catalog](patches-list.json) adds **Skip welcome screen** for [four Stable and Beta inputs](docs/beta-104-manager.md#skip-welcome-screen). Leave **Ignore browser boot failures** and **Hide broken installation dialog** off. Both are optional on Stable and excluded on Beta. The [v1.4.0 input matrix](docs/v1.4.0-audit.md) and original analysis below cover older builds.
+> The [candidate catalog](patches-list.json) adds **Skip welcome screen** for [seven Stable, Beta, GX and Mini inputs](docs/beta-104-manager.md#skip-welcome-screen). Leave **Ignore browser boot failures** and **Hide broken installation dialog** off. Both are optional on Stable and excluded on Beta. The [v1.4.0 input matrix](docs/v1.4.0-audit.md) and original analysis below cover older builds.
 
 Morphe patches for the Opera browser family, built from a full reverse-engineering
 pass over Opera 103.3.5234.91185 (stable), Opera Beta 104.0.5262.91143 and

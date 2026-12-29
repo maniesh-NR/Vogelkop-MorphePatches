@@ -20,3 +20,9 @@
 - Added **Skip welcome screen** for both launcher and incoming-link startup. Validated the two branches on eight Manager exports. The optional patch adds no acceptance writes. Stable now leaves both startup overrides off by default.
 - [Unsigned Android build and device comparisons](../../../docs/v1.7.0-testing.md#pr-17-verification). The purple screen disappeared with the option on in Beta 104 and Stable 103 and 105. Engine errors remained visible. Patched GX completed both loopback page checks on Android 17.
 - Still need Stable browsing and persistent storage on compatible hardware, followed by Manager trust and release verification. Keep the A50 report open.
+
+## 29 December public web test
+
+- Extended direct launch to seven exact snapshots across four browser families. The three additional variants passed both default and direct export checks; the four existing direct exports matched the earlier signed test files.
+- GX 3.3.19 passed first-run navigation to Google and force-stop/relaunch. Stable 103/105 could not open the page on translated Android 14. Mini ARMv7-only exports need a compatible device.
+- Keep all results in the [test report](../../../docs/v1.7.0-testing.md#direct-launch-and-public-web-test). No release signing change.

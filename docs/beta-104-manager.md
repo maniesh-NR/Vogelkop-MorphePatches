@@ -10,10 +10,16 @@ In the v1.7.0 candidate, select **Skip welcome screen** in Manager before patchi
 | --- | --- |
 | Opera Stable standalone APK | 103.3.5234.91185 and 105.1.5290.92006 |
 | Opera Beta APKM | 104.0.5262.91143 and 105.1.5290.91889 |
+| Opera GX standalone APK | 3.3.19 |
+| Opera Mini standalone APK | 99.8.2254.3041 and 99.9.2254.3456 |
 
-The option routes both a normal launch and an incoming link past the first-run welcome activity. The patch adds no acceptance or data-sharing writes. It leaves language installation, engine startup and failure reporting intact. Users who want to review setup choices should leave it off. The operating system can still briefly display a launch icon.
+Other versions, including GX 3.3.18, retain their original startup flow. The exact targets are intentional because initial setup and content activity layouts can change between releases.
+
+The option selects the browser's existing direct startup route. Stable and Beta bypass the welcome activity in the launcher and link dispatcher. GX stays in MainActivity with the original incoming intent. Mini selects the existing no-onboarding-fragment and content-activity paths. Mini still needs native device validation because its startup also coordinates background engine initialization. The patch adds no acceptance or data-sharing writes. It leaves language installation, engine startup and failure reporting intact. Users who want to review setup choices should leave it off. The operating system can still briefly display a launch icon.
 
 In the Android 14 comparison on Beta 104, the default export showed the purple welcome screen behind the installation warning. Enabling the option removed the purple screen and terms text. The warning remained because the test device lacked a compatible engine ABI. [See the candidate results](v1.7.0-testing.md#pr-17-verification).
+
+On Android 14, a clean patched GX 3.3.19 install opened its start page without setup, loaded `https://www.google.com/` in its own address bar and restored the Google page after force-stop and relaunch. See the [new verification results](v1.7.0-testing.md#direct-launch-and-public-web-test).
 
 On a compatible device, try a clean profile, then open a link from another app. Confirm that the start page and link load without the welcome flow. Verify page storage after a force-stop. If an engine error appears, check the APK and supported ABIs. Skipping the welcome flow cannot make a missing native library load.
 

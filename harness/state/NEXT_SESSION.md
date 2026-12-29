@@ -1,6 +1,10 @@
 # NEXT_SESSION.md — working memory / handoff
 
-## 2026-12-29 Direct launch and release checks
+## 2026-12-29 All browser families and Google navigation
+
+[Latest verification](../../docs/v1.7.0-testing.md#direct-launch-and-public-web-test). Expanded experimental **Skip welcome screen** to GX 3.3.19 and Mini 99.8/99.9 in addition to the four Stable and Beta builds. All seven Manager exports and route checks passed, and GX loaded Google after a clean install and again after force-stop. The other browser families still need compatible ARM runtime tests. GX 3.3.18 and unknown versions remain excluded. Keep the patch optional, retain diagnostic warnings, Actions disabled and current release identity. Keep release and PR 17 open until the device and signing gates pass.
+
+## Earlier 2026-12-29 Direct launch and release checks
 
 Use [the latest results](../../docs/v1.7.0-testing.md#pr-17-verification) for PR 17 at 3c3dde0. **Skip welcome screen** is opt-in on four exact builds. Both startup overrides are off by default on Stable and unavailable on Beta. The catalog has 29 entries. The local Android build, Manager host comparisons and regression tests passed. Revyl showed the welcome screen change and preserved error dialogs on Beta 104 and both Stable builds. GX passed local navigation and storage after restart.
 

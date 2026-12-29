@@ -11,7 +11,7 @@ bundle.
 - Compare standalone APKs with recorded stock snapshots and review default and optional patch selections separately.
 - Guard unsupported Beta startup rewrites even when Manager overrides compatibility. Scan live analytics string instructions to avoid the Android Manager lookup failure. Two Android 10 Manager exports completed 13 selections with all 88 endpoint rewrites.
 - Report patch progress at INFO level. Keep errors and the missing signature-call-site warning visible.
-- Add **Skip welcome screen** as an opt-in patch for the four tested Stable and Beta snapshots. It selects the direct browser route on launch and incoming links. The candidate catalog has 29 entries.
+- Add **Skip welcome screen** as an opt-in patch for seven Stable, Beta, GX and Mini snapshots. GX passed the live Google navigation and restart test. Mini native ARM launch remains unverified. It selects the direct browser route on launch and incoming links. The candidate catalog has 29 entries.
 - Remove Beta 104 from **Ignore browser boot failures** and **Hide broken installation dialog**. Turn both off by default for Stable. Leave the engine warning visible when the browser cannot start.
 - Skip ten 105-only options on incompatible builds, including the four that failed during Beta 104 patching. Preserve the stock engine failure path on Beta even with restored selections.
 - Repair startup logging on Opera builds with a reduced Kotlin runtime. Record process bitness and available 32-bit ABIs. See the [candidate test report](docs/v1.7.0-testing.md).

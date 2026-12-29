@@ -128,7 +128,28 @@ class PreflightTest(unittest.TestCase):
             self.assertEqual(r['defaults'].count('Remove sponsored Speed Dial'), 1)
         r = selection(self.catalog, 'com.opera.mini.native', '99.9.2254.3456', True, [])
         self.assertEqual(r['defaults'] + r['optional'],
-                         ['Remove ad & tracking permissions', 'Limit Mini measurement endpoints'])
+                         ['Remove ad & tracking permissions', 'Limit Mini measurement endpoints', 'Skip welcome screen'])
+
+    def test_welcome_selection_has_exact_version_and_format(self):
+        name = 'Skip welcome screen'
+        for pkg, version in (
+            ('com.opera.browser', '103.3.5234.91185'),
+            ('com.opera.browser', '105.1.5290.92006'),
+            ('com.opera.browser.beta', VERSION_104),
+            ('com.opera.browser.beta', VERSION),
+            ('com.opera.gx', '3.3.19'),
+            ('com.opera.mini.native', '99.8.2254.3041'),
+            ('com.opera.mini.native', '99.9.2254.3456'),
+        ):
+            with self.subTest(package=pkg, version=version):
+                r = selection(self.catalog, pkg, version, True, [name])
+                self.assertNotIn(name, r['defaults'])
+                self.assertIn(name, r['requested'])
+                self.assertEqual(r['unavailable'], [])
+        for pkg, version in (('com.opera.gx', '3.3.18'),
+                             ('com.opera.mini.native', '99.7.0'),
+                             ('com.opera.browser', '106.0.0.0')):
+            self.assertEqual(selection(self.catalog, pkg, version, False, [name])['unavailable'], [name])
 
     def test_duplicate_selection(self):
         self.fixture()
@@ -174,6 +195,9 @@ class PreflightTest(unittest.TestCase):
             (BETA, 'APKM', VERSION_104, True), (BETA, 'APKM', VERSION, True),
             ('com.opera.browser', 'APK', '103.3.5234.91185', True),
             ('com.opera.browser', 'APK', '105.1.5290.92006', True),
+            ('com.opera.gx', 'APK', '3.3.19', True),
+            ('com.opera.mini.native', 'APK', '99.8.2254.3041', True),
+            ('com.opera.mini.native', 'APK', '99.9.2254.3456', True),
         })
         # Reverse the documented changes to compare the rest of the catalog byte for byte.
         self.catalog['patches'].remove(skip)
