@@ -80,7 +80,7 @@ val operaIgnoreBootFailuresPatch = bytecodePatch(
         "forever. The announcements are converted into success notifications " +
         "so startup always continues. Pair with \"Spoof app signature\", which " +
         "keeps Opera's in-app signature reads on their vendor-build behavior.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(BOOT_STABLE_APKM, BOOT_STABLE_APK)
 

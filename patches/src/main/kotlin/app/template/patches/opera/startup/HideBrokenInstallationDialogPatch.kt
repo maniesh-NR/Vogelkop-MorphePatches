@@ -88,7 +88,7 @@ val operaHideBrokenInstallationDialogPatch = patch(
         "dialog is Opera's crash-recovery nag (it also appears on unmodified " +
         "installs after a crash or inside app-cloning tools), not a signature " +
         "check, and its reinstall advice cannot fix a patched build.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(OPERA_COMPATIBILITY, OPERA_DIRECT_COMPATIBILITY)
 

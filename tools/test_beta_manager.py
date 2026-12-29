@@ -60,12 +60,15 @@ def check_selection(events, requested, version=VERSION):
     failed = [e.get('name') for e in events if e.get('type') == 'patch_failed']
     if failed:
         raise RuntimeError(f'Manager reported patch failures: {failed}')
+    route = 'Opera: selected the direct browser route for launch and incoming links.'
+    reports = [str(e.get('message', '')).removeprefix('[STDIO]: ') for e in events
+               if e.get('type') == 'log']
+    if reports.count(route) != int('Skip welcome screen' in requested):
+        raise RuntimeError('Unexpected or missing direct browser route')
     if 'Disable analytics & tracking' in requested:
         # This test pins the APKM hash, so a partial rewrite is a regression
         # even if the patch found enough strings to finish without an error.
         prefix = 'Opera analytics: neutralized '
-        reports = [str(e.get('message', '')).removeprefix('[STDIO]: ') for e in events
-                   if e.get('type') == 'log']
         counts = [message.split(' endpoint constant(s):', 1)[0].removeprefix(prefix)
                   for message in reports if message.startswith(prefix)]
         expected = {VERSION_104: '112', VERSION: '88'}[version]
@@ -203,6 +206,9 @@ def main():
         check_host(events, d/'patched.apk', expected)
         if report['status'] != 'static_checks_passed':
             raise RuntimeError(f'Output check failed: {report}')
+        mode = 'direct' if 'Skip welcome screen' in requested else 'stock'
+        subprocess.run(['java', '-cp', str(host), str(ROOT / 'tools/CheckWelcomeRoute.java'),
+                        str(d/'patched.apk'), mode], check=True, timeout=90)
         with zipfile.ZipFile(d/'patched.apk') as apk:
             print('ABP', hashlib.sha256(apk.read('assets/op/abp.manifest')).hexdigest())
         print('DEX', json.dumps(dex_digests(d/'patched.apk'), sort_keys=True))

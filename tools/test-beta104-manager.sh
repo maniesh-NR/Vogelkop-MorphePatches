@@ -23,6 +23,11 @@ for mode in defaults four all restored; do
     cmp "$tmp/defaults.hashes" "$tmp/$mode.hashes"
     echo "PASS Beta 104 $mode selection, engine, DEX and ABP manifest"
 done
+"${runner[@]}" "Skip welcome screen" >"$tmp/direct.log" 2>&1 || {
+    tail -12 "$tmp/direct.log" >&2
+    exit 1
+}
+grep '^PASS direct launch' "$tmp/direct.log"
 if "${runner[@]}" --strip >"$tmp/strip.log" 2>&1; then
     echo 'Unexpected success on stripped APK' >&2
     exit 1

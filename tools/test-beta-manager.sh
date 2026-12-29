@@ -10,7 +10,7 @@ core=('Disable Acceptable Ads whitelist' 'Disable ad modules' 'Disable analytics
 others=('Disable Rewards by default' 'Disable bundled Opera Site Fixes' 'Disable news feed by default' 'Private usage and suggestion defaults' 'Quiet promotional defaults' 'Quiet suggestions and notification defaults')
 fail=0
 cases=(0 1 2 3 four common-seven thirteen all eleven forced-seven forced-eleven)
-if [[ -n ${4:-} ]]; then cases+=(release-defaults release-plus-four); fi
+if [[ -n ${4:-} ]]; then cases+=(release-defaults release-plus-four direct-launch); fi
 for i in "${cases[@]}"; do
   case $i in
     [0-3]) names=("${a[$i]}");;
@@ -21,6 +21,7 @@ for i in "${cases[@]}"; do
     forced-seven) names=(--force-startup "${core[@]}");;
     forced-eleven) names=(--force-startup "${core[@]}" "${a[@]}");;
     all) names=("${core[@]}" "${others[@]}" "${a[@]}");;
+    direct-launch) names=(--catalog "$4" "Skip welcome screen");;
     release-defaults) names=(--catalog "$4");;
     release-plus-four) names=(--catalog "$4" "${a[@]}");;
   esac

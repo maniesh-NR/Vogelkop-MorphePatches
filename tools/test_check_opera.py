@@ -52,7 +52,7 @@ class PreflightTest(unittest.TestCase):
         self.assertIsNone(r['requested'])
         r = self.report(defaults=True, patches=['Hide VPN Pro banners'],
                         device=('arm64-v8a', 'armeabi-v7a', '36'))
-        self.assertEqual((len(r['defaults']), len(r['optional']), len(r['requested'])), (7, 10, 8))
+        self.assertEqual((len(r['defaults']), len(r['optional']), len(r['requested'])), (7, 11, 8))
         self.assertEqual(r['status'], 'static_checks_passed')
         self.assertEqual(r['launch'], 'untested')
 
@@ -164,12 +164,23 @@ class PreflightTest(unittest.TestCase):
             self.assertEqual(main([str(self.apk)]), 1)
         self.assertIn('Unreadable APK', stream.getvalue())
 
-    def test_v161_catalog_delta_only_removes_beta_startup_overrides(self):
+    def test_v161_catalog_delta_is_limited_to_startup(self):
         # Canonical patches array at f3f175d57fe9d44e84dfcb90f4e3951274bbab23.
-        self.assertEqual(len(index(self.catalog)), 28)
-        # Restore only the two retired rows before comparing to the old fingerprint.
+        self.assertEqual(len(index(self.catalog)), 29)
+        skip = next(p for p in self.catalog['patches'] if p['name'] == 'Skip welcome screen')
+        self.assertFalse(skip['default'])
+        self.assertEqual({(a['packageName'], a['apkFileType'], t['version'], t['isExperimental'])
+                          for a in skip['compatiblePackages'] for t in a['targets']}, {
+            (BETA, 'APKM', VERSION_104, True), (BETA, 'APKM', VERSION, True),
+            ('com.opera.browser', 'APK', '103.3.5234.91185', True),
+            ('com.opera.browser', 'APK', '105.1.5290.92006', True),
+        })
+        # Reverse the documented changes to compare the rest of the catalog byte for byte.
+        self.catalog['patches'].remove(skip)
         for name in ('Ignore browser boot failures', 'Hide broken installation dialog'):
             row = next(p for p in self.catalog['patches'] if p['name'] == name)
+            self.assertFalse(row['default'])
+            row['default'] = True
             row['compatiblePackages'].append(dict(
                 packageName=BETA, name='Opera Browser Beta', description=None, apkFileType='APKM',
                 appIconColor='#C15746', signatures=None, formFactor='MOBILE',

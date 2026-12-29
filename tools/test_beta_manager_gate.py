@@ -47,6 +47,19 @@ class BetaManagerGateTest(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 check_selection([a, a, done], requested)
 
+    def test_direct_route_requires_an_explicit_selection_and_both_edits(self):
+        name = 'Skip welcome screen'
+        selected = [dict(type='patch', name=name), dict(type='patches_done', count=1)]
+        log = dict(type='log', level='INFO',
+                   message='Opera: selected the direct browser route for launch and incoming links.')
+        check_selection(selected + [log], [name])
+        for extra in ([], [log, log]):
+            with self.assertRaisesRegex(RuntimeError, 'direct browser route'):
+                check_selection(selected + extra, [name])
+        other = 'Startup diagnostics'
+        with self.assertRaisesRegex(RuntimeError, 'direct browser route'):
+            check_selection([dict(type='patch', name=other), selected[1], log], [other])
+
     def test_pinned_beta_requires_complete_analytics_rewrite(self):
         name = 'Disable analytics & tracking'
         success = [dict(type='patch', name=name), dict(type='patches_done', count=1)]
