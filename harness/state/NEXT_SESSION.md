@@ -1,5 +1,9 @@
 # NEXT_SESSION.md — working memory / handoff
 
+## 2026-12-29 physical-device preview preparation
+
+Owner requested an early test release while Limrun finishes Beta and Mini. Prepared the exact 3d468da Android bundle (internal version 1.7.0) using the recovered and verified v1.6.1 Ed25519 identity, no rotation. Candidate descriptor and hashes on PR 17 target v1.7.0-rc.1 only; main and v1.6.1 stay stable. Publish as a prerelease, not Latest, after verifying all four uploads. Before stable promotion update the descriptor to the final numeric tag and complete the remaining native ARM and Manager checks. Keep Actions disabled.
+
 ## 2026-12-29 Limrun Android 16
 
 See [Limrun verification](../../docs/v1.7.0-testing.md#limrun-android-16-live-verification). All six stock/default/direct Stable 103 and 105 runs reproduced the same stock ARM-vs-x86 warning on normal launch and Google incoming links. The direct exports skipped the purple screen; actual Stable browsing is still blocked. GX direct passed Google, fresh-profile incoming link, force-stop/relaunch and distinct localStorage cold/warm callbacks with no captured crash. Limrun has no ARMv7 ABI, so neither Beta nor Mini was uploaded or run. Seven test APKs were uploaded privately with six-hour expiration and the emulator was deleted. Keep PR 17 open, release v1.6.1 stable, Actions off and signing identity unchanged pending native ARM and other release checks.

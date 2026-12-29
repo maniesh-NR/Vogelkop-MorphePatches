@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-26T07:46:44",
+  "created_at": "2026-12-29T10:32:13",
   "public_key": "e2W/fxtk6DY6cMFuu/UVLreaphn2BImP8ZKsXw8+n9g=",
-  "description": "## v1.6.1 — Beta startup safety and Morphe Manager compatibility\n\n**Signing key change:** The v1.6.0 recovery passphrase was unavailable. This release uses a new Ed25519 signing key. Verify the following public key before trusting the update in Morphe:\n\n`e2W/fxtk6DY6cMFuu/UVLreaphn2BImP8ZKsXw8+n9g=`\n\n- Restrict unsafe startup-error suppression on Opera Beta 105.\n- Document Morphe Manager 2.12.0 split/ABI handling and the workaround: disable native library stripping when patching Beta 105.\n- Added regression coverage for the reported four options and default/all-option patching.\n- Codespaces: 52 Python regressions, 8 JVM manifest assertions, 8 stock-base cases and Manager host test matrix passed. Android DEX build and new-key signature verified.\n\n**Remaining limitations:** Real ARM-device startup, navigation and on-device Manager integration are not verified. This is not a fix for Manager’s post-patching ABI stripping behavior. See [testing notes](https://github.com/maniesh-NR/Vogelkop-MorphePatches/blob/v1.6.1/docs/v1.6.1-testing.md) and [PR #15](https://github.com/maniesh-NR/Vogelkop-MorphePatches/pull/15).\n",
-  "download_url": "https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/download/v1.6.1/patches-1.6.1.mpp",
+  "description": "## v1.7.0-rc.1 \u2014 physical-device test preview\n\nThe bundle contains the current PR #17 fixes, including Beta 104 option guards, safer startup defaults, diagnostics and opt-in Skip welcome screen on seven exact Opera builds. It is signed with the unchanged v1.6.1 signing identity.\n\n**Experimental preview:** not the latest stable release. Import the attached patches-1.7.0.mpp manually into Morphe Manager. Disable native library stripping for the full Beta APKM. Keep unsafe startup overrides off. Real ARM browsing, Galaxy A50 startup and Manager upgrade behavior remain unverified. GX Google and restart passed on Limrun; other families still have runtime gaps. See [test report](https://github.com/maniesh-NR/Vogelkop-MorphePatches/blob/fix/beta-104-manager-selection/docs/v1.7.0-testing.md).\n",
+  "download_url": "https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/download/v1.7.0-rc.1/patches-1.7.0.mpp",
   "signature_download_url": "",
-  "version": "1.6.1"
+  "version": "1.7.0"
 }
