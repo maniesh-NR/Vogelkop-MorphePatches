@@ -1,5 +1,9 @@
 # NEXT_SESSION.md — working memory / handoff
 
+## PR 17 startup investigation
+
+[The current comparison](../../docs/v1.7.0-testing.md#pr-17-verification) supersedes the preparation notes. Commit 9644acd retires the two Beta startup overrides and restores diagnostics. The nine-default Beta 104 export entered a success callback after engine failure and then failed on JNI. With both overrides off the Android 14 emulator showed the stock installation warning. It lacks 32-bit ARM. Keep the A50 cause open. See [device procedure](../../docs/beta-104-manager.md). Patched GX navigation and restart passed. Stable stock failed twice on both versions on that emulator. Keep v1.6.1 stable, preserve the key and keep Actions off until the release checks pass.
+
 ## 2026-12-28 PR 17 test preparation
 
 The local default Beta 104 exports from v1.6.1 and PR 17 were byte-identical after signing with the same disposable certificate. Keep the startup investigation separate from option compatibility. The full Beta 105 Manager host matrix passed, including both forced DEX comparisons and the stripping control. The device probe now supports the exact Beta 104 version and requires a persisted marker after restart. The cloud device request was queued at this checkpoint.

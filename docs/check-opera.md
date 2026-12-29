@@ -10,7 +10,7 @@ Use the **single APK exported by Manager** for Beta 104.0.5262.91143 or 105.1.52
 python3 tools/check_opera.py export.apk --defaults
 ```
 
-For [Beta 104](beta-104-manager.md), leave the 105-only options off. The checker rejects an unsupported requested selection even when the candidate safely skips those edits. Use `--patch 'Startup diagnostics'` alone for a diagnostics-only run.
+For [Beta 104](beta-104-manager.md), leave the 105-only options off. On both Beta builds leave **Ignore browser boot failures** and **Hide broken installation dialog** off. The checker rejects an unsupported requested selection even when the candidate safely skips those edits. Use `--patch 'Startup diagnostics'` alone for a diagnostics-only run.
 
 With the intended Android device connected, add its actual ABI and Android API level. Leave the second argument quoted even if it is empty.
 

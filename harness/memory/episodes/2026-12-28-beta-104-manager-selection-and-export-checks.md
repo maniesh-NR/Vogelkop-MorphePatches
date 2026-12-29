@@ -12,4 +12,5 @@
 
 ## Outcome / handoff
 
-- [Checks and limits](../../../docs/beta-104-manager.md). No device crash trace. No release, signing or Actions changes.
+- Reproduced a failed boot followed by an invalid JNI call on a 64-bit-only Android 14 emulator. Preserved Beta failure callbacks and the warning. Removed Kotlin runtime member dependencies from the diagnostics DEX.
+- [Checks and limits](../../../docs/beta-104-manager.md). No Galaxy A50 trace or verified native ARM launch. No release, signing or Actions changes.

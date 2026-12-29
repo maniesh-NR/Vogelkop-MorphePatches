@@ -39,9 +39,26 @@ The full archive contains a real 84,301,516-byte `lib/armeabi-v7a/libopera.so`. 
 
 The original phone export and crash trace were unavailable. Neither packaging test establishes why a particular device closed at the splash screen. A separately distributed standalone APK may differ from the extracted base tested here.
 
+## Startup comparison on Revyl
+
+The first device was an Android 14 x86_64 emulator with ARM64 translation and no 32-bit ABI. The pinned Beta engine needs ARMv7. This comparison deliberately exercises a failed engine start.
+
+| Test install | Observed outcome |
+| --- | --- |
+| Manager merge without patches, re-signed for testing | Opera showed its broken-installation warning. This control differs from the vendor-signed split install. |
+| Nine defaults before the startup change | Closed at launch with a main-thread `UnsatisfiedLinkError` in `J.N.MyVr3B5e`. The stack passed through `djf.onSuccess` from the boot coordinator. The v1.6.1 and earlier PR exports matched byte for byte under the same test certificate. |
+| Same build with both startup overrides off | Opera showed the warning again. |
+| Seven defaults with the revised startup and diagnostics code | Clean start and relaunch both showed the warning. No repeat of that JNI error or the logger exceptions in the captured logs. |
+
+The old failure override told the browser to call native code after the engine failed to start. Beta now keeps the original failure callbacks and dialog. Manager filters both retired patches when it sees a Beta package. A second package check protects callers that execute patches directly.
+
+The old diagnostic extension failed to initialize on `kotlin.Unit.INSTANCE` and could fail again writing the log through `kotlin.io.CloseableKt`. The revised extension uses Java locking and file APIs. The DEX check rejects Kotlin method and field owners. A runtime breadcrumb records process bitness and the available 32-bit ABIs. These logger failures were separate from the fatal JNI exception.
+
+**The Galaxy A50 cause remains unconfirmed.** The emulator cannot load the required engine. A visible warning on this device establishes the failure behavior only. Confirm stock and patched startup, browsing and restart on a compatible phone before claiming a device fix.
+
 ## Candidate regression
 
-The revised code checks the actual package and version before editing settings, banner hooks, appearance or Site Fixes. Manager logs a skip warning for each unsupported option. A skipped option makes no feature change. The catalog and release defaults are unchanged.
+The revised code checks the actual package and version before editing settings, banner hooks, appearance or Site Fixes. Manager logs a skip warning for each unsupported option. A skipped option makes no feature change. The two startup overrides no longer target Beta. This leaves seven defaults on 104. The other catalog records retain their v1.6.1 targets and defaults.
 
 Run from the project root with Python 3.11+, Java 25, the official Manager 2.13.0 APK, the matching stock APKM and a freshly built candidate.
 
@@ -49,6 +66,6 @@ Run from the project root with Python 3.11+, Java 25, the official Manager 2.13.
 bash tools/test-beta104-manager.sh manager.apk stock.apkm candidate.mpp
 ```
 
-The test compares defaults, defaults plus the four overrides, and defaults plus all ten 105-only overrides. It checks the terminal result, patch counts, skip warnings, 112 analytics rewrites, manifest flags, ZIP integrity, engine, DEX hashes and ad-blocking manifest. The stripping control must fail for a missing ARMv7 engine.
+The test compares defaults, defaults plus the four overrides, defaults plus all ten 105-only overrides, and a restored selection requesting both retired startup patches alongside the four reported options. It checks the terminal result, patch counts, skip warnings, 112 analytics rewrites, manifest flags, ZIP integrity, engine, DEX hashes and ad-blocking manifest. The stripping control must fail for a missing ARMv7 engine.
 
 The local development bundle produced identical hashes for all ten DEX files and the ad-blocking manifest across those selections. The 2.13.0 host also completed all ten optional patches plus defaults on supported Beta 105 (17 selections) and Stable 105 (18 selections) without skip warnings. Host tests do not cover on-phone patching or Android launch. No candidate release was signed.
