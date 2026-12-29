@@ -62,13 +62,15 @@ class PreflightTest(unittest.TestCase):
         with patch('check_beta_startup.ENGINE_SHA_104', hashlib.sha256(b'104').hexdigest()):
             result = self.report(defaults=True)
             self.assertEqual(result['status'], 'static_checks_passed')
-            self.assertEqual(len(result['defaults']), 7)
+            self.assertEqual(len(result['defaults']), 6)
             self.assertEqual(result['launch'], 'untested')
             four = ['Disable live scores by default', 'Enable ad blocking on first use',
                     'Hide VPN Pro banners', 'Local appearance without daily check-ins']
             result = self.report(defaults=True, patches=four)
             self.assertEqual(result['status'], 'blocked')
-            self.assertEqual(result['unavailable'], sorted(four))
+            self.assertEqual(result['unavailable'], sorted(four[2:]))
+            self.assertNotIn(ARMV7_PATCH, result['defaults'])
+            self.assertTrue(set(four[:2]) <= set(result['optional']))
             with patch.dict(self.root.attrib, versionCode='1910506306'):
                 self.assertEqual(self.report()['status'], 'blocked')
             with patch.dict(self.root.attrib, requiredSplitTypes='base__density'):
@@ -195,12 +197,12 @@ class PreflightTest(unittest.TestCase):
             self.assertEqual(main([str(self.apk)]), 1)
         self.assertIn('Unreadable APK', stream.getvalue())
 
-    def test_v161_catalog_delta_is_limited_to_startup(self):
+    def test_v161_catalog_delta_is_limited_to_startup_and_settings(self):
         # Canonical v1.6.1 array, excluding signature spoof (separately checked
         # by test_signature_startup_policy).
         self.assertEqual(len(index(self.catalog)), 30)
         arm = next(p for p in self.catalog['patches'] if p['name'] == ARMV7_PATCH)
-        self.assertTrue(arm['default'])
+        self.assertFalse(arm['default'])
         self.assertEqual({(a['packageName'], a['apkFileType'], t['version'], t['isExperimental'])
                           for a in arm['compatiblePackages'] for t in a['targets']},
                          {(BETA, 'APKM', VERSION_104, True)})
@@ -218,6 +220,12 @@ class PreflightTest(unittest.TestCase):
         })
         # Reverse the documented changes to compare the rest of the catalog byte for byte.
         self.catalog['patches'].remove(skip)
+        for name in ('Disable live scores by default', 'Enable ad blocking on first use'):
+            row = next(p for p in self.catalog['patches'] if p['name'] == name)
+            self.assertFalse(row['default'])
+            beta = next(pkg for pkg in row['compatiblePackages'] if pkg['packageName'] == BETA)
+            self.assertEqual(beta['targets'].pop(0), dict(version=VERSION_104, versionCodes=None,
+                             isExperimental=True, minSdk=None, description=None))
         for name in ('Ignore browser boot failures', 'Hide broken installation dialog'):
             row = next(p for p in self.catalog['patches'] if p['name'] == name)
             self.assertFalse(row['default'])

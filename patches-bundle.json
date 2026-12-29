@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-29T12:37:23",
+  "created_at": "2026-12-29T15:40:16",
   "public_key": "e2W/fxtk6DY6cMFuu/UVLreaphn2BImP8ZKsXw8+n9g=",
-  "description": "## v1.7.1-rc.1 \u2014 Beta 104 startup test preview\n\nAdds a guarded experimental patch for Opera Beta 104.0.5262.91143: removes only the two verified ARM64 placeholders while preserving the complete ARMv7 engine and actual startup errors. Morphe Manager 2.13.0 host patching, native library byte comparison, ZIP integrity, APK signing and alignment passed for the fix alone and the default selection plus Skip welcome screen. Physical ARM startup and Google navigation still require testing. Use the full APKM, enable Force ARMv7 engine on Beta 104, disable native library stripping, and keep startup error overrides off. This is a pre-release, not stable. Signing identity unchanged.\n",
-  "download_url": "https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/download/v1.7.1-rc.1/patches-1.7.1.mpp",
+  "description": "## v1.7.2-rc.1 \u2014 Opera Beta 104 startup preview\n\nUse the full stock 104.0.5262.91143 APKM with Morphe Manager. Reset saved selections. Leave Force ARMv7, Strip unused native libraries, Spoof app signature and both boot-error overrides off. Start with defaults plus Skip welcome screen. Open google.com and retry after a force-stop.\n\nForce ARMv7 is now opt-in. The Beta 104 guard preserves stock Application inheritance. Enable ad blocking on first use and Disable live scores by default are optional on this exact build. VPN Pro banners and local appearance remain unsupported on Beta 104.\n\nManager host and package checks passed. Galaxy A50 launch, browsing and preference persistence remain unverified. The signing key is unchanged. Use the dev source or import patches-1.7.2.mpp directly.\n",
+  "download_url": "https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/download/v1.7.2-rc.1/patches-1.7.2.mpp",
   "signature_download_url": "",
-  "version": "1.7.1"
+  "version": "1.7.2"
 }

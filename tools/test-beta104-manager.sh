@@ -8,9 +8,10 @@ tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 runner=(python3 -B tools/test_beta_manager.py --beta104 --manager "$manager" --apkm "$apkm"
         --bundle "$bundle" --catalog patches-list.json)
-for mode in defaults four all restored; do
+for mode in defaults settings four all restored; do
     args=()
     case "$mode" in
+        settings) args=("Disable live scores by default" "Enable ad blocking on first use") ;;
         four|all) args=(--force-snapshot "$mode") ;;
         restored) args=(--force-startup --force-snapshot four) ;;
     esac
@@ -20,7 +21,11 @@ for mode in defaults four all restored; do
     }
     grep '^ABP ' "$tmp/$mode.log" >"$tmp/$mode.hashes"
     grep '^DEX ' "$tmp/$mode.log" >>"$tmp/$mode.hashes"
-    cmp "$tmp/defaults.hashes" "$tmp/$mode.hashes"
+    grep -q '^PASS exact Beta 104 native library delta' "$tmp/$mode.log"
+    case "$mode" in
+        settings) ! cmp -s "$tmp/defaults.hashes" "$tmp/settings.hashes" || exit 1 ;;
+        four|all|restored) cmp "$tmp/settings.hashes" "$tmp/$mode.hashes" ;;
+    esac
     echo "PASS Beta 104 $mode selection, engine, DEX and ABP manifest"
 done
 "${runner[@]}" "Skip welcome screen" >"$tmp/direct.log" 2>&1 || {
@@ -49,16 +54,12 @@ if read(sys.argv[1]) != read(sys.argv[2]):
     raise SystemExit('Forced spoof changed original app DEXes')
 print('PASS original app DEX digests unchanged under forced spoof')
 PYCODE
-if grep -q '"name": "Force ARMv7 engine on Beta 104"' patches-list.json; then
-    # The selected ABI patch removes the placeholders before final packaging.
-    # Keep stripping off on real devices until this path has been verified there.
-    "${runner[@]}" --strip >"$tmp/strip.log" 2>&1 || {
-        tail -12 "$tmp/strip.log" >&2
-        exit 1
-    }
-    grep '^PASS exact Beta 104 native library delta' "$tmp/strip.log"
-    exit 0
-fi
+# Exercise explicit opt-in separately. Its presence in the catalog does not select it.
+"${runner[@]}" "Force ARMv7 engine on Beta 104" >"$tmp/arm.log" 2>&1 || {
+    tail -12 "$tmp/arm.log" >&2
+    exit 1
+}
+grep '^PASS exact Beta 104 native library delta' "$tmp/arm.log"
 if "${runner[@]}" --strip >"$tmp/strip.log" 2>&1; then
     echo 'Unexpected success on stripped APK' >&2
     exit 1

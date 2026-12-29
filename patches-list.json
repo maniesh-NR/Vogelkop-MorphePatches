@@ -463,6 +463,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "104.0.5262.91143",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "105.1.5290.91889",
               "versionCodes": null,
               "isExperimental": true,
@@ -553,6 +560,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "104.0.5262.91143",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "105.1.5290.91889",
               "versionCodes": null,
               "isExperimental": true,
@@ -601,7 +615,7 @@
     {
       "name": "Force ARMv7 engine on Beta 104",
       "description": "Experimental: removes only the verified ARM64 placeholder libraries from the Beta 104 export so Android selects its real ARMv7 engine. Requires the complete APKM, 32-bit ARM support and native library stripping disabled. Keeps actual startup errors visible.",
-      "default": true,
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {

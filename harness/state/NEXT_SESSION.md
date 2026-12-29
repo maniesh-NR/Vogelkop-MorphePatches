@@ -1,3 +1,12 @@
+## 2026-12-29 — v1.7.2-rc.1 Android test candidate
+
+Beta 104 now keeps the original native libraries by default and guards signature
+spoofing. Two optional first-use settings have exact 104 support. See
+[the Manager test plan](../../docs/beta-104-manager.md). Host matrix, negative
+stripping control and local signature verification passed. Confirm all four
+downloads against SHA256SUMS.txt before updating dev. Keep main stable, Actions
+disabled and PR #17 open pending physical startup, Google and restart testing.
+
 ## 2026-12-29 — Beta 104 startup preview v1.7.1-rc.1
 
 Exact Beta 104 APKM includes its real ARMv7 engine and two ARM64 placeholder libraries.

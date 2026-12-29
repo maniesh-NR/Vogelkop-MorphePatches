@@ -7,6 +7,7 @@ import app.morphe.patcher.patch.packageMetadata
 import app.template.patches.patchLog
 
 private const val STABLE_105 = "105.1.5290.92006"
+internal const val BETA_104 = "104.0.5262.91143"
 private const val BETA_105 = "105.1.5290.91889"
 
 /**
@@ -43,7 +44,7 @@ private val OPERA_DIRECT_TARGETS = listOf(
 )
 
 private val OPERA_BETA_TARGETS = listOf(
-    AppTarget(version = "104.0.5262.91143"),
+    AppTarget(version = BETA_104),
     // User-provided APKM. The pangle_ads split also declares AD_ID.
     AppTarget(version = BETA_105, isExperimental = true),
     AppTarget(version = null, isExperimental = true),
@@ -139,6 +140,18 @@ internal val SNAPSHOT_BETA = Compatibility(
     apkFileType = ApkFileType.APKM,
     appIconColor = 0xC15746,
     targets = listOf(AppTarget(version = BETA_105, isExperimental = true)),
+)
+
+// Only the two verified settings groups have a Beta 104 refresh fingerprint.
+internal val SETTINGS_BETA = Compatibility(
+    name = "Opera Browser Beta",
+    packageName = "com.opera.browser.beta",
+    apkFileType = ApkFileType.APKM,
+    appIconColor = 0xC15746,
+    targets = listOf(
+        AppTarget(version = BETA_104, isExperimental = true),
+        AppTarget(version = BETA_105, isExperimental = true),
+    ),
 )
 
 // Stable and Beta 105.1 have three boot failure calls. The patch expects two.

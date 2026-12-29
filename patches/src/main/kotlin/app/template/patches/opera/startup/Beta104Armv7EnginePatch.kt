@@ -47,7 +47,7 @@ val beta104Armv7EnginePatch = rawResourcePatch(
     description = "Experimental: removes only the verified ARM64 placeholder libraries from the " +
         "Beta 104 export so Android selects its real ARMv7 engine. Requires the complete APKM, " +
         "32-bit ARM support and native library stripping disabled. Keeps actual startup errors visible.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(Compatibility(
         name = "Opera Browser Beta",

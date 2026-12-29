@@ -5,7 +5,10 @@ Opera GX) are documented here. Versions follow the tags in this repository;
 each tag matches a GitHub release carrying the compiled `patches-<version>.mpp`
 bundle.
 
-## v1.7.2 candidate (unreleased)
+## v1.7.2-rc.1 — Opera Beta 104 startup preview
+
+- Leave Force ARMv7 off by default. Reset saved selections to retain the original native libraries.
+- Support the two optional first-use settings for ad blocking and live scores on Beta 104.0.5262.91143. Continue to skip unsupported layouts.
 
 - Make signature spoofing opt-in, restrict Beta targets and guard Expert-mode
   overrides before modifying bytecode.

@@ -21,6 +21,7 @@ APKM_SHA_104 = 'bdc02299e88ac7c106f4d28b6125d79108736c4cbeee58c220c4ca2f19b86326
 HOST_SHA_213 = '4b710e248d00f4cd72a6cf92249db3b9de319aacea469b6f5b4e4eb76cb35bbb'
 REPORTED_OPTIONS = ['Disable live scores by default', 'Enable ad blocking on first use',
                     'Hide VPN Pro banners', 'Local appearance without daily check-ins']
+SUPPORTED_104 = REPORTED_OPTIONS[:2]
 APKM_SHA = '139b3e522e76c5a78b7e125fa1206523bd2fbd8ad17100c799b08ed6dfb6bbb4'
 HOST_SHA = '1b4f5abfb4e624478cbd536b7644f2be36090cf5e39c00455e7de490ff7d619c'
 
@@ -96,7 +97,7 @@ def check_guards(events, expected, version=VERSION):
 
 def check_snapshot_skips(events, forced):
     expected = Counter(f'Skipped {name} on com.opera.browser.beta {VERSION_104}. '
-                       f'Requires Opera 105.1.5290.92006 or Opera Beta {VERSION}.' for name in forced)
+                       f'Requires Opera 105.1.5290.92006 or Opera Beta {VERSION}.' for name in forced if name not in SUPPORTED_104)
     actual = Counter(e.get('message') for e in events if e.get('type') == 'log'
                      and e.get('level') in ('WARN', 'WARNING'))
     if actual != expected:
@@ -220,15 +221,15 @@ def main():
         if 'Spoof app signature' not in requested or args.force_spoof:
             verify_stock_application_inheritance(d/'merged.apk', d/'patched.apk')
             print('PASS stock Application inheritance retained')
-        if abi_fix:
+        if args.beta104:
             def native_hashes(path):
                 with zipfile.ZipFile(path) as apk:
-                    return {n: hashlib.sha256(apk.read(n)).hexdigest()
+                    return {n: hashlib.file_digest(apk.open(n), 'sha256').hexdigest()
                             for n in apk.namelist()
                             if n.startswith('lib/') and n.endswith('.so')}
             before = native_hashes(d/'merged.apk')
             after = native_hashes(d/'patched.apk')
-            removed = {'lib/arm64-v8a/libdummy.so', 'lib/arm64-v8a/libdummy_pangle.so'}
+            removed = {'lib/arm64-v8a/libdummy.so', 'lib/arm64-v8a/libdummy_pangle.so'} if abi_fix else set()
             if before.keys() - after.keys() != removed or after != {
                     name: sha for name, sha in before.items() if name not in removed}:
                 raise RuntimeError('Native library delta differs from the pinned Beta 104 fix')
