@@ -28,6 +28,27 @@ done
     exit 1
 }
 grep '^PASS direct launch' "$tmp/direct.log"
+"${runner[@]}" --force-spoof >"$tmp/forced-spoof.log" 2>&1 || {
+    tail -12 "$tmp/forced-spoof.log" >&2
+    exit 1
+}
+grep '^PASS stock Application inheritance retained' "$tmp/forced-spoof.log"
+# A forced selection can merge an unused hook extension before execution.
+# The original app DEXes must still match the no-spoof defaults exactly.
+python3 -B - "$tmp/defaults.log" "$tmp/forced-spoof.log" <<'PYCODE'
+import json, sys
+from pathlib import Path
+
+def read(path):
+    lines = Path(path).read_text().splitlines()
+    names = json.loads(next(line[len('STOCK DEX '):] for line in lines if line.startswith('STOCK DEX ')))
+    hashes = json.loads(next(line[len('DEX '):] for line in lines if line.startswith('DEX ')))
+    return {name: hashes[name] for name in names}
+
+if read(sys.argv[1]) != read(sys.argv[2]):
+    raise SystemExit('Forced spoof changed original app DEXes')
+print('PASS original app DEX digests unchanged under forced spoof')
+PYCODE
 if grep -q '"name": "Force ARMv7 engine on Beta 104"' patches-list.json; then
     # The selected ABI patch removes the placeholders before final packaging.
     # Keep stripping off on real devices until this path has been verified there.

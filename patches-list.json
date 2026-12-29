@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "patches": [
     {
       "name": "Disable Acceptable Ads whitelist",
@@ -1577,8 +1577,8 @@
     },
     {
       "name": "Spoof app signature",
-      "description": "Makes the app see the original Opera signing certificate after Morphe re-signs it. Opera's code reads its own signature in several places (preinstall partner checks, the MoMi SDK, metrics), and a patched build would answer those reads with the Morphe key. Signature-reading call sites are redirected to a helper that presents the vendor certificate, with a PackageInfo.CREATOR parcel proxy as a second, independent layer. Does not bypass Play Integrity hardware attestation.",
-      "default": true,
+      "description": "Makes the app see the original Opera signing certificate after Morphe re-signs it. Opera's code reads its own signature in several places (preinstall partner checks, the MoMi SDK, metrics), and a patched build would answer those reads with the Morphe key. Signature-reading call sites are redirected to a helper that presents the vendor certificate, with a PackageInfo.CREATOR parcel proxy as a second, independent layer. Does not bypass Play Integrity hardware attestation. Experimental opt-in: changes Application inheritance. Known startup regression on Beta 104; unavailable for that build.",
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {
@@ -1639,38 +1639,6 @@
           ]
         },
         {
-          "packageName": "com.opera.browser.beta",
-          "name": "Opera Browser Beta",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#C15746",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "104.0.5262.91143",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "105.1.5290.91889",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
           "packageName": "com.opera.gx",
           "name": "Opera GX",
           "description": null,
@@ -1688,6 +1656,24 @@
             },
             {
               "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.opera.browser.beta",
+          "name": "Opera Browser Beta",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#C15746",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "105.1.5290.91889",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,

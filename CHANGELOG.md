@@ -5,6 +5,14 @@ Opera GX) are documented here. Versions follow the tags in this repository;
 each tag matches a GitHub release carrying the compiled `patches-<version>.mpp`
 bundle.
 
+## v1.7.2 candidate (unreleased)
+
+- Make signature spoofing opt-in, restrict Beta targets and guard Expert-mode
+  overrides before modifying bytecode.
+- Add stock Application inheritance and native-library checks to the Manager
+  regression matrix. Android DEX and host tests passed; physical ARM startup
+  and browsing remain unverified.
+
 ## v1.7.1-rc.1 — Beta 104 startup test preview
 
 - Add an experimental, exact-build ARMv7 packaging fix to Beta 104.0.5262.91143. Remove only two verified ARM64 placeholders; preserve every real ARMv7 library and the stock startup failure path.

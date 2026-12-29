@@ -15,6 +15,7 @@ import lzma
 from check_beta_startup import ENGINE, ENGINE_SHA, ENGINE_SHA_104, VERSION, VERSION_104
 from check_snapshot_catalog import SNAPSHOT
 from check_opera import ROOT, check
+from check_startup_superclass import verify_stock_application_inheritance
 
 APKM_SHA_104 = 'bdc02299e88ac7c106f4d28b6125d79108736c4cbeee58c220c4ca2f19b86326'
 HOST_SHA_213 = '4b710e248d00f4cd72a6cf92249db3b9de319aacea469b6f5b4e4eb76cb35bbb'
@@ -137,6 +138,8 @@ def main():
     p.add_argument('--beta104', action='store_true', help='Use the pinned Beta 104 APKM and Manager 2.13.0')
     p.add_argument('--force-snapshot', choices=('four', 'all'),
                    help='Force incompatible 105-only options on Beta 104 and verify every skip')
+    p.add_argument('--force-spoof', action='store_true',
+                   help='Request retired Beta 104 signature spoof in Expert mode')
     p.add_argument('--force-startup', action='store_true',
                    help='Exercise both unsupported startup patches as in an Expert mode override')
     p.add_argument('--catalog', type=pathlib.Path,
@@ -152,6 +155,10 @@ def main():
         p.error('Select at least one patch and avoid duplicates with catalog defaults')
     requested = list(args.patches)
     forced = []
+    if args.force_spoof:
+        if not args.beta104 or 'Spoof app signature' in requested:
+            p.error('Use --force-spoof for Beta 104 with a no-spoof baseline')
+        requested.append('Spoof app signature')
     if args.force_startup:
         if set(requested).intersection(STARTUP_GUARDS):
             p.error('Use a selection without startup overrides as the comparison baseline')
@@ -192,6 +199,11 @@ def main():
             check_selection(events, requested, version)
         if args.beta104:
             check_snapshot_skips(events, forced)
+        if args.force_spoof:
+            messages = [e.get('message', '') for e in events if e.get('type') == 'log']
+            if sum('unsupported Beta build; preserving stock Application inheritance.' in m
+                   for m in messages) != 1:
+                raise RuntimeError('Expected the signature-spoof runtime guard')
         expected = engine_digest(d/'merged.apk')
         if expected != (ENGINE_SHA_104 if args.beta104 else ENGINE_SHA):
             raise RuntimeError('Merged APK engine does not match the pinned stock engine')
@@ -205,6 +217,9 @@ def main():
                                any('Missing ARMv7 Opera engine' in issue for issue in report['issues'])):
             raise RuntimeError(f'Expected preflight to reject a stripped output: {report}')
         check_host(events, d/'patched.apk', expected)
+        if 'Spoof app signature' not in requested or args.force_spoof:
+            verify_stock_application_inheritance(d/'merged.apk', d/'patched.apk')
+            print('PASS stock Application inheritance retained')
         if abi_fix:
             def native_hashes(path):
                 with zipfile.ZipFile(path) as apk:
@@ -225,6 +240,7 @@ def main():
                         str(d/'patched.apk'), mode], check=True, timeout=90)
         with zipfile.ZipFile(d/'patched.apk') as apk:
             print('ABP', hashlib.sha256(apk.read('assets/op/abp.manifest')).hexdigest())
+        print('STOCK DEX', json.dumps(sorted(dex_digests(d/'merged.apk'))))
         print('DEX', json.dumps(dex_digests(d/'patched.apk'), sort_keys=True))
         print('PASS: exact Manager host completed, ZIP valid, ARMv7 engine unchanged:', expected)
 

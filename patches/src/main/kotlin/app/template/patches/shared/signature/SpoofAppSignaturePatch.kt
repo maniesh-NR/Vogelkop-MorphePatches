@@ -4,13 +4,16 @@ import app.template.patches.patchLog
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.ApkFileType
+import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.patch.stringOption
-import app.template.patches.opera.OPERA_BETA_COMPATIBILITY
 import app.template.patches.opera.OPERA_COMPATIBILITY
 import app.template.patches.opera.OPERA_DIRECT_COMPATIBILITY
 import app.template.patches.opera.OPERA_GX_COMPATIBILITY
@@ -326,10 +329,15 @@ val operaSpoofAppSignaturePatch = bytecodePatch(
         "Signature-reading call sites are redirected to a helper that " +
         "presents the vendor certificate, with a PackageInfo.CREATOR parcel " +
         "proxy as a second, independent layer. Does not bypass Play " +
-        "Integrity hardware attestation.",
-    default = true,
+        "Integrity hardware attestation. Experimental opt-in: changes Application inheritance. " +
+        "Known startup regression on Beta 104; unavailable for that build.",
+    default = false,
 ) {
-    compatibleWith(OPERA_COMPATIBILITY, OPERA_DIRECT_COMPATIBILITY, OPERA_BETA_COMPATIBILITY, OPERA_GX_COMPATIBILITY)
+    // Do not expose this invasive compatibility patch to unvalidated Beta builds.
+    compatibleWith(OPERA_COMPATIBILITY, OPERA_DIRECT_COMPATIBILITY, OPERA_GX_COMPATIBILITY,
+        Compatibility("com.opera.browser.beta", "Opera Browser Beta", apkFileType = ApkFileType.APKM,
+            appIconColor = 0xC15746, targets = listOf(AppTarget(version = "105.1.5290.91889", isExperimental = true))),
+    )
 
     val packageNameOption by stringOption(
         key = "packageName",
@@ -354,6 +362,14 @@ val operaSpoofAppSignaturePatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
+        // Manager Expert mode can override version compatibility; guard
+        // before touching even the hook initializer or original bytecode.
+        if (packageMetadata.packageName == "com.opera.browser.beta" &&
+            packageMetadata.versionName != "105.1.5290.91889") {
+            patchLog.info("Opera signature spoof: unsupported Beta build; preserving stock Application inheritance.")
+            return@execute
+        }
+
         val packageName = packageNameOption?.takeIf { it.isNotBlank() }
             ?: extractedPackageName.ifEmpty { throw PatchException("Could not read package name from the manifest") }
 
