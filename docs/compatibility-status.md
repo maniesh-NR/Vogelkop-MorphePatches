@@ -2,9 +2,11 @@
 
 **[v1.6.1](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.6.1) remains the stable release.** The [tagged catalog](https://github.com/maniesh-NR/Vogelkop-MorphePatches/blob/v1.6.1/patches-list.json) lists patch targets. Check [v1.7.0 candidate results](v1.7.0-testing.md) separately. The custom v14 APK follows a separate release track.
 
-The [merged v1.7.0 candidate tests](v1.7.0-testing.md#27-december-follow-up-translated-android-11-navigation) confirmed local page execution and storage retention after restart for stock and patched Mini 99.8 and 99.9 on Android 11 with ARMv7 translation. Stock GX 3.3.19 also passed. Patched GX reached its welcome activity. Its navigation result and the Android 16 comparison are still unconfirmed.
+The [merged v1.7.0 candidate tests](v1.7.0-testing.md#27-december-follow-up-translated-android-11-navigation) confirmed local page execution and storage retention after restart for stock and patched Mini 99.8 and 99.9 on Android 11 with ARMv7 translation. Stock GX 3.3.19 also passed. Patched GX subsequently passed local navigation and storage after restart on [Revyl Android 14 and 17](v1.7.0-testing.md#pr-17-verification). The Android 16 comparison is still unconfirmed.
 
-For Beta 105, keep native library stripping off and [check the export](check-opera.md). The [v1.6.1 workaround](v1.6.1-testing.md) addresses loss of the ARMv7 engine. Phone startup remains unresolved. For [repeated trust prompts](https://github.com/maniesh-NR/Vogelkop-MorphePatches/issues/14), distinguish a first upgrade from a pre-v1.6.1 key from a repeat prompt after trusting the current key. Verify the [fingerprint](release-signing.md) before accepting an update.
+The [optional welcome screen patch](beta-104-manager.md#skip-welcome-screen) covers seven builds across Stable, Beta, GX and Mini. In Revyl, patched GX 3.3.19 opened directly, rendered Google and restored the page after restart. Stable and Beta still need a compatible ARM environment. Mini APKs were checked offline and require an ARMv7 device. See [the public web test](v1.7.0-testing.md#direct-launch-and-public-web-test).
+
+For [Beta 104](beta-104-manager.md) and Beta 105, keep native library stripping and both startup overrides off and [check the export](check-opera.md). The [v1.6.1 workaround](v1.6.1-testing.md) addresses loss of the ARMv7 engine. Phone startup remains unresolved. For [repeated trust prompts](https://github.com/maniesh-NR/Vogelkop-MorphePatches/issues/14), distinguish a first upgrade from a pre-v1.6.1 key from a repeat prompt after trusting the current key. Verify the [fingerprint](release-signing.md) before accepting an update.
 
 ## Release and source verification
 

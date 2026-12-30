@@ -1,5 +1,6 @@
 package app.template.patches.opera.settings
 
+import app.template.patches.opera.startup.validateBetaEngine
 import app.template.patches.patchLog
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
@@ -18,6 +19,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.template.patches.opera.SNAPSHOT_STABLE
+import app.template.patches.opera.supportsSnapshotPatch
 import app.template.patches.opera.SNAPSHOT_BETA
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21s
 
@@ -82,8 +84,10 @@ val quietPro = patch(
     description = "Suppress the Pro menu banner subscription and collapse the dedicated VPN Pro banner view. Leaves VPN connections and safety dialogs alone.",
     default = false,
 ) {
+    dependsOn(validateBetaEngine)
     compatibleWith(SNAPSHOT_STABLE, SNAPSHOT_BETA)
     execute {
+        if (!supportsSnapshotPatch("Hide VPN Pro banners")) return@execute
         var hooks = 0
         classDefForEach { cls ->
             when (cls.type) {
@@ -119,8 +123,10 @@ val localAppearance = patch(
     description = "Use bundled wallpaper and icon choices without waiting for points. Leaves account balances and purchase records alone.",
     default = false,
 ) {
+    dependsOn(validateBetaEngine)
     compatibleWith(SNAPSHOT_STABLE, SNAPSHOT_BETA)
     execute {
+        if (!supportsSnapshotPatch("Local appearance without daily check-ins")) return@execute
         val wallpaper = setOf("Lj44;", "Ljx1;", "Lv0n;", "Lwtn;", "Lfxn;", "Lqx1;", "Ls44;", "Lzsn;")
         val found = mutableSetOf<String>()
         var icons = 0

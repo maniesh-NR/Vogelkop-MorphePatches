@@ -5,13 +5,56 @@ Opera GX) are documented here. Versions follow the tags in this repository;
 each tag matches a GitHub release carrying the compiled `patches-<version>.mpp`
 bundle.
 
+## v1.7.5-rc.1 — Opera Beta 104 engine recovery
+
+Validation now reports library counts and distinguishes missing and conflicting engines. If the ARMv7 engine is missing, **Recover Beta 104 engine** can restore missing libraries from the verified original 104.0.5262.91143 APKM. Recovery and Force ARMv7 are off by default.
+
+Turn off **Optimize for device architecture** and use the Opera Browser Beta card with a fresh, complete APKM. Manager 2.13.0 on a Galaxy A72 passed all six defaults, installation, Google navigation and restart persistence. Recovery passed host tests only. The A50's 17-patch selection remains unverified. Signing key unchanged.
+
+## v1.7.4-rc.1 — Opera Beta engine validation
+
+Beta 104 (1910404306) and 105 (1910506306) now reject inputs missing the expected ARMv7 engine. The optional Force ARMv7 patch for Beta 104 verifies the two placeholders without extracting the 84 MB engine.
+
+Turn off **Settings → Patcher → Optimize for device architecture** in Manager before selecting a fresh complete APKM. Avoid previously optimized saved originals. Keep Force ARMv7 off for the first run. Manager can still strip libraries after validation.
+
+Seven host exports and five reduced-input checks passed. Galaxy A50 startup, browsing and settings persistence remain unverified. The signing key is unchanged.
+
+[Testing and export checks](docs/v1.7.4-testing.md)
+
+## v1.7.3-rc.1 — cross-variant settings preview
+
+- Extend the optional ad-blocking and live-score defaults to exact Stable 103.
+- Add separate experimental ad-blocking and quiet sports defaults for Mini 99.9. Keep the Mini 99.8 privacy patch excluded.
+- Add stock class/native inventory checks and a seven-build Manager regression runner.
+- Keep signing identity unchanged. Physical ARM-device verification remains pending. See [testing notes](docs/v1.7.3-testing.md).
+
+## v1.7.2-rc.1 — Opera Beta 104 startup preview
+
+- Leave Force ARMv7 off by default. Reset saved selections to retain the original native libraries.
+- Support the two optional first-use settings for ad blocking and live scores on Beta 104.0.5262.91143. Continue to skip unsupported layouts.
+
+- Make signature spoofing opt-in, restrict Beta targets and guard Expert-mode
+  overrides before modifying bytecode.
+- Add stock Application inheritance and native-library checks to the Manager
+  regression matrix. Android DEX and host tests passed; physical ARM startup
+  and browsing remain unverified.
+
+## v1.7.1-rc.1 — Beta 104 startup test preview
+
+- Add an experimental, exact-build ARMv7 packaging fix to Beta 104.0.5262.91143. Remove only two verified ARM64 placeholders; preserve every real ARMv7 library and the stock startup failure path.
+- Manager 2.13.0 host tests passed for the fix alone and default patches plus Skip welcome screen. The fix-only stripping control also preserved the engine. Keep stripping disabled on devices until validated.
+- Physical ARM startup and Google navigation are unverified. Use the full APKM and do not enable the startup-error overrides. Signing identity remains unchanged.
+
 ## v1.7.0 candidate (unreleased)
 
 - Check Manager exports for missing or altered Beta engines, wrong ABI flags, compression, alignment and device requirements. Read the result as text or JSON.
 - Compare standalone APKs with recorded stock snapshots and review default and optional patch selections separately.
 - Guard unsupported Beta startup rewrites even when Manager overrides compatibility. Scan live analytics string instructions to avoid the Android Manager lookup failure. Two Android 10 Manager exports completed 13 selections with all 88 endpoint rewrites.
 - Report patch progress at INFO level. Keep errors and the missing signature-call-site warning visible.
-- Preserve the 28 catalog entries, version targets and defaults from v1.6.1. See the [candidate test report](docs/v1.7.0-testing.md).
+- Add **Skip welcome screen** as an opt-in patch for seven Stable, Beta, GX and Mini snapshots. GX passed the live Google navigation and restart test. Mini native ARM launch remains unverified. It selects the direct browser route on launch and incoming links. The candidate catalog has 29 entries.
+- Remove Beta 104 from **Ignore browser boot failures** and **Hide broken installation dialog**. Turn both off by default for Stable. Leave the engine warning visible when the browser cannot start.
+- Skip ten 105-only options on incompatible builds, including the four that failed during Beta 104 patching. Preserve the stock engine failure path on Beta even with restored selections.
+- Repair startup logging on Opera builds with a reduced Kotlin runtime. Record process bitness and available 32-bit ABIs. See the [candidate test report](docs/v1.7.0-testing.md).
 
 ## v1.6.1 — Beta startup safety and Morphe Manager compatibility
 

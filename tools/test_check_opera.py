@@ -12,7 +12,7 @@ import warnings
 import xml.etree.ElementTree as ET
 import zipfile
 
-from check_beta_startup import BETA, ENGINE, REPATCH, VERSION
+from check_beta_startup import ARMV7_PATCH, BETA, ENGINE, REPATCH, VERSION, VERSION_104
 from check_opera import ROOT, check, main, selection
 from check_snapshot_catalog import index
 
@@ -52,9 +52,43 @@ class PreflightTest(unittest.TestCase):
         self.assertIsNone(r['requested'])
         r = self.report(defaults=True, patches=['Hide VPN Pro banners'],
                         device=('arm64-v8a', 'armeabi-v7a', '36'))
-        self.assertEqual((len(r['defaults']), len(r['optional']), len(r['requested'])), (7, 10, 8))
+        self.assertEqual((len(r['defaults']), len(r['optional']), len(r['requested'])), (6, 12, 7))
         self.assertEqual(r['status'], 'static_checks_passed')
         self.assertEqual(r['launch'], 'untested')
+
+    def test_beta_104_engine_and_selection_are_build_specific(self):
+        self.root.attrib.update(versionName=VERSION_104, versionCode='1910404306')
+        self.fixture(b'104')
+        with patch('check_beta_startup.ENGINE_SHA_104', hashlib.sha256(b'104').hexdigest()):
+            result = self.report(defaults=True)
+            self.assertEqual(result['status'], 'static_checks_passed')
+            self.assertEqual(len(result['defaults']), 6)
+            self.assertEqual(result['launch'], 'untested')
+            four = ['Disable live scores by default', 'Enable ad blocking on first use',
+                    'Hide VPN Pro banners', 'Local appearance without daily check-ins']
+            result = self.report(defaults=True, patches=four)
+            self.assertEqual(result['status'], 'blocked')
+            self.assertEqual(result['unavailable'], sorted(four[2:]))
+            self.assertNotIn(ARMV7_PATCH, result['defaults'])
+            self.assertTrue(set(four[:2]) <= set(result['optional']))
+            with patch.dict(self.root.attrib, versionCode='1910506306'):
+                self.assertEqual(self.report()['status'], 'blocked')
+            with patch.dict(self.root.attrib, requiredSplitTypes='base__density'):
+                self.assertEqual(self.report()['status'], 'blocked')
+            self.fixture(b'engine')
+            self.assertIn('differs from stock Beta 104', self.report()['issues'][0])
+            self.fixture(None)
+            self.assertIn('Missing ARMv7', self.report()['issues'][0])
+
+    def test_beta104_abi_fix_requires_armv7_only(self):
+        self.root.attrib.update(versionName=VERSION_104, versionCode='1910404306')
+        self.fixture(b'104')
+        with patch('check_beta_startup.ENGINE_SHA_104', hashlib.sha256(b'104').hexdigest()):
+            self.assertEqual(self.report(patches=[ARMV7_PATCH])['status'], 'static_checks_passed')
+            with zipfile.ZipFile(self.apk, 'a') as z:
+                z.writestr('lib/arm64-v8a/libdummy.so', b'placeholder')
+            self.assertEqual(self.report()['status'], 'static_checks_passed')
+            self.assertIn('ARMv7-only', self.report(patches=[ARMV7_PATCH])['issues'][0])
 
     def test_stripped_altered_compressed_and_misaligned(self):
         for args, issue in [((None,), 'Missing ARMv7'), ((b'other',), 'differs'),
@@ -106,7 +140,28 @@ class PreflightTest(unittest.TestCase):
             self.assertEqual(r['defaults'].count('Remove sponsored Speed Dial'), 1)
         r = selection(self.catalog, 'com.opera.mini.native', '99.9.2254.3456', True, [])
         self.assertEqual(r['defaults'] + r['optional'],
-                         ['Remove ad & tracking permissions', 'Limit Mini measurement endpoints'])
+                         ['Remove ad & tracking permissions', 'Limit Mini measurement endpoints', 'Mini ad blocking on first use (99.9)', 'Mini quiet sports defaults 99.9', 'Skip welcome screen'])
+
+    def test_welcome_selection_has_exact_version_and_format(self):
+        name = 'Skip welcome screen'
+        for pkg, version in (
+            ('com.opera.browser', '103.3.5234.91185'),
+            ('com.opera.browser', '105.1.5290.92006'),
+            ('com.opera.browser.beta', VERSION_104),
+            ('com.opera.browser.beta', VERSION),
+            ('com.opera.gx', '3.3.19'),
+            ('com.opera.mini.native', '99.8.2254.3041'),
+            ('com.opera.mini.native', '99.9.2254.3456'),
+        ):
+            with self.subTest(package=pkg, version=version):
+                r = selection(self.catalog, pkg, version, True, [name])
+                self.assertNotIn(name, r['defaults'])
+                self.assertIn(name, r['requested'])
+                self.assertEqual(r['unavailable'], [])
+        for pkg, version in (('com.opera.gx', '3.3.18'),
+                             ('com.opera.mini.native', '99.7.0'),
+                             ('com.opera.browser', '106.0.0.0')):
+            self.assertEqual(selection(self.catalog, pkg, version, False, [name])['unavailable'], [name])
 
     def test_duplicate_selection(self):
         self.fixture()
@@ -142,9 +197,65 @@ class PreflightTest(unittest.TestCase):
             self.assertEqual(main([str(self.apk)]), 1)
         self.assertIn('Unreadable APK', stream.getvalue())
 
-    def test_v161_catalog_parity(self):
-        # Canonical patches array at f3f175d57fe9d44e84dfcb90f4e3951274bbab23.
-        self.assertEqual(len(index(self.catalog)), 28)
+    def test_v161_catalog_delta_is_limited_to_startup_and_settings(self):
+        # Canonical v1.6.1 array, excluding signature spoof (separately checked
+        # by test_signature_startup_policy).
+        self.assertEqual(len(index(self.catalog)), 33)
+        recovery = next(p for p in self.catalog['patches'] if p['name'] == 'Recover Beta 104 engine')
+        self.assertFalse(recovery['default'])
+        self.assertEqual([(o['key'], o['default'], o['required']) for o in recovery['options']],
+                         [('stockApkm', None, False)])
+        self.assertEqual({(a['packageName'], a['apkFileType'], t['version'], t['isExperimental'])
+                          for a in recovery['compatiblePackages'] for t in a['targets']},
+                         {(BETA, 'APKM', VERSION_104, True)})
+        self.catalog['patches'].remove(recovery)
+        arm = next(p for p in self.catalog['patches'] if p['name'] == ARMV7_PATCH)
+        self.assertFalse(arm['default'])
+        self.assertEqual({(a['packageName'], a['apkFileType'], t['version'], t['isExperimental'])
+                          for a in arm['compatiblePackages'] for t in a['targets']},
+                         {(BETA, 'APKM', VERSION_104, True)})
+        self.catalog['patches'].remove(arm)
+        skip = next(p for p in self.catalog['patches'] if p['name'] == 'Skip welcome screen')
+        self.assertFalse(skip['default'])
+        self.assertEqual({(a['packageName'], a['apkFileType'], t['version'], t['isExperimental'])
+                          for a in skip['compatiblePackages'] for t in a['targets']}, {
+            (BETA, 'APKM', VERSION_104, True), (BETA, 'APKM', VERSION, True),
+            ('com.opera.browser', 'APK', '103.3.5234.91185', True),
+            ('com.opera.browser', 'APK', '105.1.5290.92006', True),
+            ('com.opera.gx', 'APK', '3.3.19', True),
+            ('com.opera.mini.native', 'APK', '99.8.2254.3041', True),
+            ('com.opera.mini.native', 'APK', '99.9.2254.3456', True),
+        })
+        # Reverse the documented changes to compare the rest of the catalog byte for byte.
+        self.catalog['patches'].remove(skip)
+        for name in ('Mini ad blocking on first use (99.9)', 'Mini quiet sports defaults 99.9'):
+            row = next(p for p in self.catalog['patches'] if p['name'] == name)
+            self.assertFalse(row['default'])
+            self.assertEqual({(a['packageName'], a['apkFileType'], t['version'], t['isExperimental'])
+                              for a in row['compatiblePackages'] for t in a['targets']},
+                             {('com.opera.mini.native', 'APK', '99.9.2254.3456', True)})
+            self.catalog['patches'].remove(row)
+        for name in ('Disable live scores by default', 'Enable ad blocking on first use'):
+            row = next(p for p in self.catalog['patches'] if p['name'] == name)
+            self.assertFalse(row['default'])
+            stable = next(pkg for pkg in row['compatiblePackages'] if pkg['packageName'] == 'com.opera.browser')
+            self.assertEqual(stable['targets'].pop(0), dict(version='103.3.5234.91185',
+                             versionCodes=None, isExperimental=True, minSdk=None, description=None))
+            beta = next(pkg for pkg in row['compatiblePackages'] if pkg['packageName'] == BETA)
+            self.assertEqual(beta['targets'].pop(0), dict(version=VERSION_104, versionCodes=None,
+                             isExperimental=True, minSdk=None, description=None))
+        for name in ('Ignore browser boot failures', 'Hide broken installation dialog'):
+            row = next(p for p in self.catalog['patches'] if p['name'] == name)
+            self.assertFalse(row['default'])
+            row['default'] = True
+            row['compatiblePackages'].append(dict(
+                packageName=BETA, name='Opera Browser Beta', description=None, apkFileType='APKM',
+                appIconColor='#C15746', signatures=None, formFactor='MOBILE',
+                targets=[dict(version=VERSION_104, versionCodes=None, isExperimental=False,
+                              minSdk=None, description=None)]))
+        spoof = next(p for p in self.catalog['patches'] if p['name'] == 'Spoof app signature')
+        self.assertFalse(spoof['default'])
+        self.catalog['patches'].remove(spoof)
         data = json.dumps(self.catalog['patches'], sort_keys=True, separators=(',', ':')).encode()
         self.assertEqual(hashlib.sha256(data).hexdigest(),
-                         '01813a5cd89944dfa6a3673595e0936a5b8c8770a17f53ae91b0710f20532f6f')
+                         '8e2604ad4c57ded32bf5a2378a79583929320030df98174a35d5dea132620a7f')

@@ -56,7 +56,8 @@ class CatalogAudit(unittest.TestCase):
             self.assertIn(boot, select(self.catalog, "com.opera.browser", version)[group])
         mini = select(self.catalog, "com.opera.mini.native", "99.9.2254.3456")
         self.assertEqual(set(mini["pinned"]), {"Limit Mini measurement endpoints",
-                                               "Remove ad & tracking permissions"})
+                                               "Remove ad & tracking permissions", "Skip welcome screen",
+                                               "Mini ad blocking on first use (99.9)", "Mini quiet sports defaults 99.9"})
         self.assertIn("Mini private defaults", mini["excluded"])
 
 
@@ -95,5 +96,4 @@ class CatalogAudit(unittest.TestCase):
         self.assertEqual(actual, {
             ("com.opera.browser", "APK"): ["103.3.5234.91185"],
             ("com.opera.browser", "APKM"): ["103.3.5234.91185"],
-            ("com.opera.browser.beta", "APKM"): ["104.0.5262.91143"],
         })

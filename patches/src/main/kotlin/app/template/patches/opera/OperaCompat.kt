@@ -3,6 +3,12 @@ package app.template.patches.opera
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.packageMetadata
+import app.template.patches.patchLog
+
+private const val STABLE_105 = "105.1.5290.92006"
+internal const val BETA_104 = "104.0.5262.91143"
+private const val BETA_105 = "105.1.5290.91889"
 
 /**
  * Compatibility targets for the Opera browser family.
@@ -10,9 +16,8 @@ import app.morphe.patcher.patch.Compatibility
  * One [Compatibility] is declared per distribution file type:
  *
  *  - `APKM`: Google Play split bundles of Opera / Opera Beta / Opera GX. Play
- *    builds download the Chromium core at first run; all patched code (ad
- *    blocker list loading, suggested sites, ad module wiring) lives in
- *    `base.apk`, so patching the base (or a merged universal APK) works.
+ *    builds may require additional splits even when the engine is in
+ *    `base.apk`. Supply the complete archive to Manager.
  *  - `APK`: the single full "generic" APK from get.opera.com
  *    (`Opera_103_3_5234_91185_Generic_Opera_arm8_LZMA.apk`) — the recommended
  *    input for Opera stable.
@@ -34,14 +39,14 @@ private val OPERA_TARGETS = listOf(
 private val OPERA_DIRECT_TARGETS = listOf(
     AppTarget(version = "103.3.5234.91185"),
     // Official arm64 APK, build 1910508408; static reconnaissance only.
-    AppTarget(version = "105.1.5290.92006", isExperimental = true),
+    AppTarget(version = STABLE_105, isExperimental = true),
     AppTarget(version = null, isExperimental = true),
 )
 
 private val OPERA_BETA_TARGETS = listOf(
-    AppTarget(version = "104.0.5262.91143"),
+    AppTarget(version = BETA_104),
     // User-provided APKM. The pangle_ads split also declares AD_ID.
-    AppTarget(version = "105.1.5290.91889", isExperimental = true),
+    AppTarget(version = BETA_105, isExperimental = true),
     AppTarget(version = null, isExperimental = true),
 )
 
@@ -104,6 +109,21 @@ val OPERA_MINI_DIRECT_COMPATIBILITY = Compatibility(
     targets = listOf(AppTarget(version = "99.8.2254.3041", isExperimental = true)),
 )
 
+// An Expert override can include a patch despite its catalog restriction.
+// Check before the first edit, including edits that precede a later layout check.
+internal fun supportsSnapshotPatch(name: String): Boolean {
+    val supported = when (packageMetadata.packageName) {
+        "com.opera.browser" -> packageMetadata.versionName == STABLE_105
+        "com.opera.browser.beta" -> packageMetadata.versionName == BETA_105
+        else -> false
+    }
+    if (!supported) {
+        patchLog.warning("Skipped $name on ${packageMetadata.packageName} ${packageMetadata.versionName}. " +
+            "Requires Opera $STABLE_105 or Opera Beta $BETA_105.")
+    }
+    return supported
+}
+
 // These optional changes depend on the exact class layouts or asset catalogs
 // measured on the 105.1 snapshot. Do not inherit the generic wildcard.
 internal val SNAPSHOT_STABLE = Compatibility(
@@ -111,7 +131,7 @@ internal val SNAPSHOT_STABLE = Compatibility(
     packageName = "com.opera.browser",
     apkFileType = ApkFileType.APK,
     appIconColor = 0xFF1B36,
-    targets = listOf(AppTarget(version = "105.1.5290.92006", isExperimental = true)),
+    targets = listOf(AppTarget(version = STABLE_105, isExperimental = true)),
 )
 
 internal val SNAPSHOT_BETA = Compatibility(
@@ -119,7 +139,19 @@ internal val SNAPSHOT_BETA = Compatibility(
     packageName = "com.opera.browser.beta",
     apkFileType = ApkFileType.APKM,
     appIconColor = 0xC15746,
-    targets = listOf(AppTarget(version = "105.1.5290.91889", isExperimental = true)),
+    targets = listOf(AppTarget(version = BETA_105, isExperimental = true)),
+)
+
+// Only the two verified settings groups have a Beta 104 refresh fingerprint.
+internal val SETTINGS_BETA = Compatibility(
+    name = "Opera Browser Beta",
+    packageName = "com.opera.browser.beta",
+    apkFileType = ApkFileType.APKM,
+    appIconColor = 0xC15746,
+    targets = listOf(
+        AppTarget(version = BETA_104, isExperimental = true),
+        AppTarget(version = BETA_105, isExperimental = true),
+    ),
 )
 
 // Stable and Beta 105.1 have three boot failure calls. The patch expects two.
@@ -140,14 +172,6 @@ internal val BOOT_STABLE_APKM = Compatibility(
     targets = listOf(AppTarget(version = "103.3.5234.91185")),
 )
 
-internal val BOOT_BETA_APKM = Compatibility(
-    name = "Opera Browser Beta",
-    packageName = "com.opera.browser.beta",
-    apkFileType = ApkFileType.APKM,
-    appIconColor = 0xC15746,
-    targets = listOf(AppTarget(version = "104.0.5262.91143")),
-)
-
 // Only these two Mini patches passed application on both snapshots.
 internal val MINI_PERMISSIONS_AND_MEASUREMENT = Compatibility(
     name = "Opera Mini",
@@ -158,4 +182,24 @@ internal val MINI_PERMISSIONS_AND_MEASUREMENT = Compatibility(
         AppTarget(version = "99.8.2254.3041", isExperimental = true),
         AppTarget(version = "99.9.2254.3456", isExperimental = true),
     ),
+)
+
+// Only the two measured first-use settings are available on Stable 103.
+internal val SETTINGS_STABLE = Compatibility(
+    name = "Opera Browser",
+    packageName = "com.opera.browser",
+    apkFileType = ApkFileType.APK,
+    appIconColor = 0xFF1B36,
+    targets = listOf(
+        AppTarget(version = "103.3.5234.91185", isExperimental = true),
+        AppTarget(version = STABLE_105, isExperimental = true),
+    ),
+)
+
+internal val MINI99_SETTINGS = Compatibility(
+    name = "Opera Mini",
+    packageName = "com.opera.mini.native",
+    apkFileType = ApkFileType.APK,
+    appIconColor = 0xFF1B36,
+    targets = listOf(AppTarget(version = "99.9.2254.3456", isExperimental = true)),
 )

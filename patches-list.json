@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.0",
+  "version": "1.7.5",
   "patches": [
     {
       "name": "Disable Acceptable Ads whitelist",
@@ -445,6 +445,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "103.3.5234.91185",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "105.1.5290.92006",
               "versionCodes": null,
               "isExperimental": true,
@@ -462,6 +469,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "104.0.5262.91143",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "105.1.5290.91889",
               "versionCodes": null,
@@ -535,6 +549,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "103.3.5234.91185",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "105.1.5290.92006",
               "versionCodes": null,
               "isExperimental": true,
@@ -552,6 +573,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "104.0.5262.91143",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "105.1.5290.91889",
               "versionCodes": null,
@@ -588,6 +616,33 @@
             },
             {
               "version": "105.1.5290.92006",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Force ARMv7 engine on Beta 104",
+      "description": "Experimental: removes only the verified ARM64 placeholder libraries from the Beta 104 export so Android selects its real ARMv7 engine. Requires the complete APKM, 32-bit ARM support and Optimize for device architecture off. Keeps actual startup errors visible.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.opera.browser.beta",
+          "name": "Opera Browser Beta",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#C15746",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "104.0.5262.91143",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -700,7 +755,7 @@
     {
       "name": "Hide broken installation dialog",
       "description": "Prevents the \"Your app installation appears to be broken. Try to uninstall and reinstall\" dialog from blocking startup. The dialog is Opera's crash-recovery nag (it also appears on unmodified installs after a crash or inside app-cloning tools), not a signature check, and its reinstall advice cannot fix a patched build.",
-      "default": true,
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {
@@ -759,24 +814,6 @@
               "description": null
             }
           ]
-        },
-        {
-          "packageName": "com.opera.browser.beta",
-          "name": "Opera Browser Beta",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#C15746",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "104.0.5262.91143",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
         }
       ],
       "options": []
@@ -784,7 +821,7 @@
     {
       "name": "Ignore browser boot failures",
       "description": "Stops a failed engine boot (MainLibraryBoot) from deadlocking the welcome screen. The Chromium engine ships inside the APK; if its load or start still fails (device without ARM support, a start error), Opera announces the failure to the welcome flow, which used to call the now-hidden \"broken installation\" dialog and then wait forever. The announcements are converted into success notifications so startup always continues. Pair with \"Spoof app signature\", which keeps Opera's in-app signature reads on their vendor-build behavior.",
-      "default": true,
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {
@@ -816,24 +853,6 @@
           "targets": [
             {
               "version": "103.3.5234.91185",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "com.opera.browser.beta",
-          "name": "Opera Browser Beta",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#C15746",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "104.0.5262.91143",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -951,6 +970,33 @@
       "options": []
     },
     {
+      "name": "Mini ad blocking on first use (99.9)",
+      "description": "Start with ad blocking enabled on the verified Mini 99.9 build. Keep manual controls.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.opera.mini.native",
+          "name": "Opera Mini",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF1B36",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "99.9.2254.3456",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Mini private defaults",
       "description": "Decline the six optional data uses when accepting Mini's terms. Default usage reports off and ad blocking on. Keep manual controls.",
       "default": false,
@@ -994,6 +1040,33 @@
           "targets": [
             {
               "version": "99.8.2254.3041",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Mini quiet sports defaults 99.9",
+      "description": "Start with football, odds, the scoreboard and sports navigation off. Server overrides may still apply.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.opera.mini.native",
+          "name": "Opera Mini",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF1B36",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "99.9.2254.3456",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,
@@ -1165,6 +1238,43 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Recover Beta 104 engine",
+      "description": "Optional recovery for a reduced Beta 104 input. Select the complete original 104.0.5262.91143 APKM in this patch's options. Leave architecture optimization off.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.opera.browser.beta",
+          "name": "Opera Browser Beta",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#C15746",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "104.0.5262.91143",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "stockApkm",
+          "title": "Original Beta 104 APKM",
+          "description": "Complete unmodified 104.0.5262.91143 archive. Used only if the engine is absent.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Remove ad & tracking permissions",
@@ -1483,9 +1593,111 @@
       "options": []
     },
     {
+      "name": "Skip welcome screen",
+      "description": "Open the browser directly on normal launches and incoming links. Skips first-run setup without granting privacy permissions. Engine errors remain visible with default patches.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.opera.browser",
+          "name": "Opera Browser",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF1B36",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "103.3.5234.91185",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "105.1.5290.92006",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.opera.browser.beta",
+          "name": "Opera Browser Beta",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#C15746",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "104.0.5262.91143",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "105.1.5290.91889",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.opera.gx",
+          "name": "Opera GX",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#F81C4C",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.3.19",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.opera.mini.native",
+          "name": "Opera Mini",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#FF1B36",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "99.8.2254.3041",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "99.9.2254.3456",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Spoof app signature",
-      "description": "Makes the app see the original Opera signing certificate after Morphe re-signs it. Opera's code reads its own signature in several places (preinstall partner checks, the MoMi SDK, metrics), and a patched build would answer those reads with the Morphe key. Signature-reading call sites are redirected to a helper that presents the vendor certificate, with a PackageInfo.CREATOR parcel proxy as a second, independent layer. Does not bypass Play Integrity hardware attestation.",
-      "default": true,
+      "description": "Makes the app see the original Opera signing certificate after Morphe re-signs it. Opera's code reads its own signature in several places (preinstall partner checks, the MoMi SDK, metrics), and a patched build would answer those reads with the Morphe key. Signature-reading call sites are redirected to a helper that presents the vendor certificate, with a PackageInfo.CREATOR parcel proxy as a second, independent layer. Does not bypass Play Integrity hardware attestation. Experimental opt-in: changes Application inheritance. Known startup regression on Beta 104; unavailable for that build.",
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {
@@ -1546,38 +1758,6 @@
           ]
         },
         {
-          "packageName": "com.opera.browser.beta",
-          "name": "Opera Browser Beta",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#C15746",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "104.0.5262.91143",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "105.1.5290.91889",
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
           "packageName": "com.opera.gx",
           "name": "Opera GX",
           "description": null,
@@ -1595,6 +1775,24 @@
             },
             {
               "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.opera.browser.beta",
+          "name": "Opera Browser Beta",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#C15746",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "105.1.5290.91889",
               "versionCodes": null,
               "isExperimental": true,
               "minSdk": null,

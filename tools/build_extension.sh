@@ -141,12 +141,14 @@ fi
 java -cp "$WORK/auditcls:$DEXLIB2_JAR:$GUAVA:$CACHE/android-all.jar" AuditExtDex "$WORK/dexout-hook/classes.dex"
 java -cp "$WORK/auditcls:$DEXLIB2_JAR:$GUAVA:$CACHE/android-all.jar" AuditExtDex "$WORK/dexout-diag/classes.dex"
 
+python3 -B tools/check_diag_dex.py "$WORK/dexout-diag/classes.dex"
+
 echo "== sanity: placeholders present, hook class present, diag class present =="
-strings "$WORK/dexout-hook/classes.dex" | grep -q "app/template/extension/extension/SignatureHookApp"
-strings "$WORK/dexout-hook/classes.dex" | grep -q "<package-name>"
-strings "$WORK/dexout-hook/classes.dex" | grep -q "<signature>"
-strings "$WORK/dexout-diag/classes.dex" | grep -q "app/template/extension/diag/StartupDiag"
-strings "$WORK/dexout-diag/classes.dex" | grep -q "vogelkop-diag.log"
+grep -aFq "app/template/extension/extension/SignatureHookApp" "$WORK/dexout-hook/classes.dex"
+grep -aFq "<package-name>" "$WORK/dexout-hook/classes.dex"
+grep -aFq "<signature>" "$WORK/dexout-hook/classes.dex"
+grep -aFq "app/template/extension/diag/StartupDiag" "$WORK/dexout-diag/classes.dex"
+grep -aFq "vogelkop-diag.log" "$WORK/dexout-diag/classes.dex"
 
 OUT_DIAG="extensions/diag.mpe"
 OUT_DIAG_RESOURCE="patches/src/main/resources/extensions/diag.mpe"

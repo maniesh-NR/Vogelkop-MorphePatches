@@ -12,6 +12,8 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStreamReader
+import java.io.OutputStreamWriter
+import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -26,7 +28,7 @@ import java.util.Locale
  *  - Every breadcrumb is mirrored to logcat (tag "VogelkopDiag") BEFORE it is
  *    written to the file, so `adb logcat -d VogelkopDiag:* *:S` recovers the
  *    trail even when the file is never created or is lost.
- *  - File writes are unbuffered and fsync'ed (FileOutputStream + fd.sync()),
+ *  - File writes are flushed and fsync'ed (FileOutputStream + fd.sync()),
  *    so every line that returns is already on disk - a native abort() can no
  *    longer swallow the tail of the log.
  *  - init() reports to logcat FIRST (before touching the filesystem), then
@@ -57,11 +59,13 @@ class StartupDiag private constructor() {
         private const val TAG = "VogelkopDiag"
         private const val FILE_NAME = "vogelkop-diag.log"
         private const val MAX_BYTES: Long = 262144
-        private const val VERSION = "v1.3.0"
+        private const val VERSION = "v1.7.0"
 
-        private val lock = Any()
-        private var logFile: File? = null
-        private var formatter: SimpleDateFormat? = null
+        // Never call Kotlin helpers in the target process. Opera can strip or
+        // rename Unit.INSTANCE, CloseableKt and other stdlib members.
+        private val lock = java.util.concurrent.locks.ReentrantLock()
+        @Volatile private var logFile: File? = null
+        @Volatile private var formatter: SimpleDateFormat? = null
         private var catcher: CrashCatcher? = null
         private var heartbeat: Thread? = null
         private var bootMillis: Long = 0L
@@ -74,15 +78,18 @@ class StartupDiag private constructor() {
         @JvmStatic
         fun init(base: Context?) {
             // Logcat FIRST - it works even when nothing else does.
-            Log.i(TAG, "diag-init entered (v$VERSION, ctx=" + (if (base == null) "null" else base.getPackageName()) + ")")
+            Log.i(TAG, "diag-init entered ($VERSION, ctx=" + (if (base == null) "null" else base.getPackageName()) + ")")
             try {
                 bootMillis = System.currentTimeMillis()
                 val file = resolveLogFile(base)
-                synchronized(lock) {
+                lock.lock()
+                try {
                     logFile = file
                     if (formatter == null) {
                         formatter = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
                     }
+                } finally {
+                    lock.unlock()
                 }
                 if (file == null) {
                     Log.w(TAG, "no writable dir for diag log; file breadcrumbs disabled")
@@ -90,6 +97,8 @@ class StartupDiag private constructor() {
                     Log.i(TAG, "diag log file: " + file.getAbsolutePath())
                 }
                 breadcrumb("attach-base-context entered")
+                breadcrumb("runtime: process64=" + Process.is64Bit() +
+                    ", device32=" + java.util.Arrays.toString(Build.SUPPORTED_32_BIT_ABIS))
                 installCatcher()
                 startHeartbeat()
                 logEnvironment(base)
@@ -137,7 +146,8 @@ class StartupDiag private constructor() {
         // ------------------------------------------------------------------
 
         private fun startHeartbeat() {
-            synchronized(lock) {
+            lock.lock()
+            try {
                 val existing = heartbeat
                 if (existing != null) {
                     return
@@ -164,6 +174,8 @@ class StartupDiag private constructor() {
                 t.setDaemon(true)
                 t.start()
                 heartbeat = t
+            } finally {
+                lock.unlock()
             }
         }
 
@@ -205,15 +217,18 @@ class StartupDiag private constructor() {
          * injection points to stay at the head of the chain).
          */
         private fun installCatcher() {
-            synchronized(lock) {
+            lock.lock()
+            try {
                 val current = catcher
-                if (current != null && Thread.getDefaultUncaughtExceptionHandler().equals(current)) {
+                if (current != null && Thread.getDefaultUncaughtExceptionHandler() === current) {
                     return
                 }
                 val previous = Thread.getDefaultUncaughtExceptionHandler()
                 val fresh = CrashCatcher(previous)
                 Thread.setDefaultUncaughtExceptionHandler(fresh)
                 catcher = fresh
+            } finally {
+                lock.unlock()
             }
         }
 
@@ -326,7 +341,7 @@ class StartupDiag private constructor() {
         }
 
         // ------------------------------------------------------------------
-        // File plumbing: unbuffered, fsync'ed, never throws.
+        // File plumbing: flushed, fsync'ed, never throws.
         // ------------------------------------------------------------------
 
         private fun resolveLogFile(base: Context?): File? {
@@ -354,47 +369,58 @@ class StartupDiag private constructor() {
         }
 
         private fun appendToFileNoLog(text: String) {
-            val file = synchronized(lock) { logFile } ?: return
+            val file = logFile ?: return
             try {
-                synchronized(lock) {
+                lock.lock()
+                try {
                     if (file.exists() && file.length() > MAX_BYTES) {
                         // keep the file from growing forever; drop the oldest half
                         val keep = readTail(file, MAX_BYTES / 2)
                         val tmp = File(file.getParentFile(), FILE_NAME + ".tmp")
-                        FileOutputStream(tmp, false).use { stream ->
-                            stream.write(keep.toByteArray())
-                            stream.getFD().sync()
-                        }
+                        writeSynced(tmp, false, keep)
                         tmp.renameTo(file)
                     }
-                    FileOutputStream(file, true).use { stream ->
-                        stream.write(text.toByteArray())
-                        stream.getFD().sync()
-                    }
+                    writeSynced(file, true, text)
+                } finally {
+                    lock.unlock()
                 }
             } catch (t: Throwable) {
                 Log.w(TAG, "diag append failed", t)
             }
         }
 
+        private fun writeSynced(file: File, append: Boolean, text: String) {
+            val stream = FileOutputStream(file, append)
+            try {
+                val writer = OutputStreamWriter(stream, StandardCharsets.UTF_8)
+                writer.write(text)
+                writer.flush()
+                stream.getFD().sync()
+            } finally {
+                stream.close()
+            }
+        }
+
         private fun readTail(file: File, maxBytes: Long): String {
             val out = StringBuilder()
             try {
-                val len = file.length()
-                val from = if (len > maxBytes) len - maxBytes else 0L
                 val input = FileInputStream(file)
-                val skipped = input.skip(from)
-                val reader = InputStreamReader(input)
-                val buf = CharArray(8192)
-                while (true) {
-                    val n = reader.read(buf)
-                    if (n <= 0) {
-                        break
+                try {
+                    val len = file.length()
+                    if (len > maxBytes && input.skip(len - maxBytes) > 0) {
+                        out.append("<… older entries truncated …>\n")
                     }
-                    out.append(buf, 0, n)
-                }
-                if (skipped > 0) {
-                    out.insert(0, "<… older entries truncated …>\n")
+                    val reader = InputStreamReader(input, StandardCharsets.UTF_8)
+                    val buf = CharArray(8192)
+                    while (true) {
+                        val n = reader.read(buf)
+                        if (n <= 0) {
+                            break
+                        }
+                        out.append(buf, 0, n)
+                    }
+                } finally {
+                    input.close()
                 }
             } catch (t: Throwable) {
                 return "<… unreadable …>\n"
@@ -407,7 +433,7 @@ class StartupDiag private constructor() {
         // ------------------------------------------------------------------
 
         private fun now(): String {
-            val f = synchronized(lock) { formatter }
+            val f = formatter
                 ?: return java.lang.Long.toString(System.currentTimeMillis())
             return try {
                 synchronized(f) { f.format(Date()) }
@@ -430,10 +456,17 @@ class StartupDiag private constructor() {
             try {
                 val reader = InputStreamReader(FileInputStream("/proc/self/cmdline"))
                 val buf = CharArray(128)
-                val n = reader.read(buf)
-                reader.close()
+                val n = try {
+                    reader.read(buf)
+                } finally {
+                    reader.close()
+                }
                 if (n > 0) {
-                    return String(buf, 0, n).trim()
+                    var start = 0
+                    var end = n
+                    while (start < end && buf[start].code <= 32) start++
+                    while (end > start && buf[end - 1].code <= 32) end--
+                    return String(buf, start, end - start)
                 }
             } catch (t: Throwable) {
                 // fall through

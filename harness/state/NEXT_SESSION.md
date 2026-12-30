@@ -1,4 +1,87 @@
+## 2026-12-30 — v1.7.5-rc.1
+
+See docs/v1.7.5-testing.md. A72 Manager patching and runtime checks passed with six defaults. Recovery verified on host. A50 17-patch reproduction still needs the exact selection and input. Keep Actions disabled and signing key unchanged.
+
+## 2026-12-30 — physical Galaxy A72 verification
+
+Beta 104/105 and GX v1.7.4-rc.1 passed live fresh startup, Google HTTPS
+navigation, and stop/start settings persistence in Samsung Remote Test Lab.
+Both Betas retained and ran their ARMv7 engine with Force ARMv7 disabled
+and architecture optimization off. All three test APKs removed; session ended.
+See docs/v1.7.4-testing.md for exact hashes and scope. A50 Manager patching,
+Force ARMv7 enabled and Stable/Mini remain outside this device run.
+Keep Actions disabled and preserve signing identity.
+
+## 2026-12-30 — v1.7.3-rc.1 cross-variant preview
+
+## 2026-12-30 Beta engine preview
+
+See docs/v1.7.4-testing.md. Check the RC tag, assets and dev descriptor before resuming. Preserve main, the signing pin and disabled Actions. Device confirmation is still pending.
+
+Exact Stable 103 and Mini 99.9 optional settings added; no broad version
+expansion. Seven-build Manager regression runner and class/native inventory
+checks added. Keep PR #17 open, main stable and Actions disabled. Device
+startup, Google, restart and settings persistence remain ARM test gates.
+Verify signed bundle and all release assets before moving dev. Signing key
+unchanged; see documented recovery procedure. Never publish stock APKs.
+
+## 2026-12-29 — v1.7.2-rc.1 Android test candidate
+
+Beta 104 now keeps the original native libraries by default and guards signature
+spoofing. Two optional first-use settings have exact 104 support. See
+[the Manager test plan](../../docs/beta-104-manager.md). Host matrix, negative
+stripping control and local signature verification passed. Confirm all four
+downloads against SHA256SUMS.txt before updating dev. Keep main stable, Actions
+disabled and PR #17 open pending physical startup, Google and restart testing.
+
+## 2026-12-29 — Beta 104 startup preview v1.7.1-rc.1
+
+Exact Beta 104 APKM includes its real ARMv7 engine and two ARM64 placeholder libraries.
+The experimental patch validates stock engine and stub digests, removes only those stubs,
+preserves real libraries, and does not suppress startup failures. Manager 2.13.0 host
+tests passed for the patch alone and default selection plus Skip welcome screen (native
+byte comparison, ZIP, APK signing and alignment). The fix-only stripping control also
+preserved the engine. Keep stripping off on device. Physical startup and Google navigation
+are still unverified. 83 Python regressions passed. Built Android bundle, recovered and
+verified the unchanged key, signed the bundle and checked companion hashes. Release
+and dev update are pending verification. Keep main stable, Actions disabled, PR #17 open.
+No private test inputs or recovery material belong in the public repository.
+
 # NEXT_SESSION.md — working memory / handoff
+
+## 2026-12-29 Morphe prerelease channel
+
+Created dev at the verified v1.7.0-rc.1 release commit 01309408c8c1bd05d5edd1eb4cc99c54dfc03497. Morphe Manager selects main or dev patches-bundle.json per source; a GitHub prerelease alone is insufficient. Live main still reports 1.6.1; dev reports internal version 1.7.0 and the RC download URL. Both manifests retain the same signing key. Update dev only to an approved, verified preview or stable revision. Do not move the published RC tag. No Actions jobs ran.
+
+## 2026-12-29 signed preview and Limrun Android 14
+
+[v1.7.0-rc.1](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.7.0-rc.1) is a manual-import pre-release, not Latest. All four public downloads and the unchanged v1.6.1 signing identity were verified. Beta 104/105 direct launch bypassed WelcomeActivity, but no Google page rendered. Stock and patched Mini could not install on the available ABI. The native ARM checks remain open. Keep PR 17 open and Actions disabled; before stable promotion update the candidate descriptor to the numeric tag and finish native ARM and Manager checks.
+
+## 2026-12-29 Limrun Android 16
+
+See [Limrun verification](../../docs/v1.7.0-testing.md#limrun-android-16-live-verification). All six stock/default/direct Stable 103 and 105 runs reproduced the same stock ARM-vs-x86 warning on normal launch and Google incoming links. The direct exports skipped the purple screen; actual Stable browsing is still blocked. GX direct passed Google, fresh-profile incoming link, force-stop/relaunch and distinct localStorage cold/warm callbacks with no captured crash. Limrun has no ARMv7 ABI, so neither Beta nor Mini was uploaded or run. Seven test APKs were uploaded privately with six-hour expiration and the emulator was deleted. Keep PR 17 open, release v1.6.1 stable, Actions off and signing identity unchanged pending native ARM and other release checks.
+
+## 2026-12-29 All browser families and Google navigation
+
+[Latest verification](../../docs/v1.7.0-testing.md#direct-launch-and-public-web-test). Expanded experimental **Skip welcome screen** to GX 3.3.19 and Mini 99.8/99.9 in addition to the four Stable and Beta builds. All seven Manager exports and route checks passed, and GX loaded Google after a clean install and again after force-stop. The other browser families still need compatible ARM runtime tests. GX 3.3.18 and unknown versions remain excluded. Keep the patch optional, retain diagnostic warnings, Actions disabled and current release identity. Keep release and PR 17 open until the device and signing gates pass.
+
+## Earlier 2026-12-29 Direct launch and release checks
+
+Use [the latest results](../../docs/v1.7.0-testing.md#pr-17-verification) for PR 17 at 3c3dde0. **Skip welcome screen** is opt-in on four exact builds. Both startup overrides are off by default on Stable and unavailable on Beta. The catalog has 29 entries. The local Android build, Manager host comparisons and regression tests passed. Revyl showed the welcome screen change and preserved error dialogs on Beta 104 and both Stable builds. GX passed local navigation and storage after restart.
+
+Keep PR 17 open, v1.6.1 stable, Actions disabled and the release key unchanged. On compatible hardware, compare stock and default Stable 103 and 105 through a page load and storage after restart. Repeat from a clean profile with direct launch and an incoming link. For Beta 104 use a device with native ARMv7 support, the full APKM and no library stripping. The Galaxy A50 cause remains unconfirmed. [Complete the signing and Manager upgrade checks](../../docs/v1.7.0-testing.md#what-still-blocks-promotion) before publication. Keep the APKs and raw logs private.
+
+## Earlier PR 17 startup investigation
+
+[The first comparison](../../docs/v1.7.0-testing.md#earlier-pr-17-verification) supersedes the preparation notes. Commit 9644acd retires the two Beta startup overrides and restores diagnostics. The nine-default Beta 104 export entered a success callback after engine failure and then failed on JNI. With both overrides off the Android 14 emulator showed the stock installation warning. It lacks 32-bit ARM. Keep the A50 cause open. See [device procedure](../../docs/beta-104-manager.md). Patched GX navigation and restart passed. Stable stock failed twice on both versions on that emulator. Keep v1.6.1 stable, preserve the key and keep Actions off until the release checks pass.
+
+## 2026-12-28 PR 17 test preparation
+
+The local default Beta 104 exports from v1.6.1 and PR 17 were byte-identical after signing with the same disposable certificate. Keep the startup investigation separate from option compatibility. The full Beta 105 Manager host matrix passed, including both forced DEX comparisons and the stripping control. The device probe now supports the exact Beta 104 version and requires a persisted marker after restart. The cloud device request was queued at this checkpoint.
+
+## 2026-12-28 Beta 104 patching and launch
+
+[Beta 104 findings and test procedure](../../docs/beta-104-manager.md). The four reported overrides each fail on v1.6.1. The candidate skips all ten 105-only options on incompatible versions before edits. Beta 104 stock engine and DEX checks passed on the host. A stripped export and the incomplete base were both rejected. The phone launch failure remains unexplained. Compare stock and diagnostics-only on compatible ARM before trying more patches. Rebuild from the revised sources before any release. Retain the current release identity and keep Actions off.
 
 ## 2026-12-28 v1.7.0 runtime handoff
 

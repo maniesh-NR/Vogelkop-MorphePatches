@@ -1,5 +1,6 @@
 package app.template.patches.opera.settings
 
+import app.template.patches.opera.startup.validateBetaEngine
 import app.template.patches.patchLog
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.string
@@ -13,8 +14,13 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.packageMetadata
+import app.template.patches.opera.BETA_104
+import app.template.patches.opera.SETTINGS_BETA
+import app.template.patches.opera.SETTINGS_STABLE
 import app.template.patches.opera.SNAPSHOT_BETA
 import app.template.patches.opera.SNAPSHOT_STABLE
+import app.template.patches.opera.supportsSnapshotPatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.iface.instruction.*
@@ -78,10 +84,10 @@ val operaPrivacyDefaultsPatch = defaultsPatch(
 )
 
 @Suppress("unused")
-val adDefaults = defaultsPatch("Enable ad blocking on first use", "Start with the ad blocker enabled. Saved preferences take priority.", setOf("ad_blocking"), enabled = true)
+val adDefaults = defaultsPatch("Enable ad blocking on first use", "Start with the ad blocker enabled. Saved preferences take priority.", setOf("ad_blocking"), enabled = true, olderLayouts = true)
 
 @Suppress("unused")
-val quietScores = defaultsPatch("Disable live scores by default", "Default live scores and betting odds to off.", setOf("live_scores_enabled", "live_scores_odds_enabled"))
+val quietScores = defaultsPatch("Disable live scores by default", "Default live scores and betting odds to off.", setOf("live_scores_enabled", "live_scores_odds_enabled"), olderLayouts = true)
 
 @Suppress("unused")
 val quietNews = defaultsPatch("Disable news feed by default", "Start with the news feed disabled on all screen sizes.", setOf("enable_newsfeed"))
@@ -89,13 +95,19 @@ val quietNews = defaultsPatch("Disable news feed by default", "Start with the ne
 @Suppress("unused")
 val quietRewards = defaultsPatch("Disable Rewards by default", "Start with Rewards disabled.", setOf("enable_rewards"))
 
-private fun defaultsPatch(name: String, description: String, keys: Set<String>, enabled: Boolean = false) = patch(
+private fun defaultsPatch(name: String, description: String, keys: Set<String>, enabled: Boolean = false, olderLayouts: Boolean = false) = patch(
     name = name,
     description = description,
     default = false,
 ) {
-    compatibleWith(SNAPSHOT_STABLE, SNAPSHOT_BETA)
+    dependsOn(validateBetaEngine)
+    compatibleWith(if (olderLayouts) SETTINGS_STABLE else SNAPSHOT_STABLE, if (olderLayouts) SETTINGS_BETA else SNAPSHOT_BETA)
     execute {
+        val use104 = olderLayouts && packageMetadata.packageName == "com.opera.browser.beta" &&
+            packageMetadata.versionName == BETA_104 && packageMetadata.versionCode == "1910404306"
+        val use103 = olderLayouts && packageMetadata.packageName == "com.opera.browser" &&
+            packageMetadata.versionName == "103.3.5234.91185" && packageMetadata.versionCode == "1910312408"
+        if (!use104 && !use103 && !supportsSnapshotPatch(name)) return@execute
         var changed = false
         classDefForEach { cls ->
             if (cls.type != "Lcom/opera/android/settings/SettingsManager;") return@classDefForEach
@@ -158,15 +170,24 @@ private fun defaultsPatch(name: String, description: String, keys: Set<String>, 
         for (key in keys.intersect(setOf("ad_blocking", "live_scores_enabled"))) {
             var overrides = 0
             classDefForEach { cls ->
-                if (cls.type !in setOf("Lrvh;", "Lgyh;")) return@classDefForEach
+                if (use103) {
+                    if (cls.type != "Lcfh;") return@classDefForEach
+                } else if (use104) {
+                    if (cls.type != "Lxnh;") return@classDefForEach
+                } else if (cls.type !in setOf("Lrvh;", "Lgyh;")) return@classDefForEach
                 for (m in mutableClassDefBy(cls).methods) {
-                    if (m.name != "v" || m.returnType != "V") continue
+                    if (m.returnType != "V") continue
+                    if (use103) {
+                        if (m.name != "v" || m.parameterTypes.map { it.toString() } != listOf("Lbfh;")) continue
+                    } else if (use104) {
+                        if (m.name != "u" || m.parameterTypes.map { it.toString() } != listOf("Lwnh;")) continue
+                    } else if (m.name != "v") continue
                     val ops = m.implementation?.instructions?.toList() ?: continue
                     for ((i, op) in ops.withIndex()) {
                         if (((op as? ReferenceInstruction)?.reference as? StringReference)?.string != key) continue
                         val call = ops.getOrNull(i+1) as? Instruction35c ?: continue
                         val ref = call.reference as? MethodReference ?: continue
-                        if (call.opcode != Opcode.INVOKE_VIRTUAL || ref.name != "R" ||
+                        if (i == 0 || call.opcode != Opcode.INVOKE_VIRTUAL || call.registerCount != 3 || ref.name != "R" ||
                             ref.definingClass != "Lcom/opera/android/settings/SettingsManager;" || ref.returnType != "V" ||
                             ref.parameterTypes.map { it.toString() } != listOf("I", "Ljava/lang/String;") ||
                             call.registerE != (op as OneRegisterInstruction).registerA ||

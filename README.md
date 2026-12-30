@@ -4,7 +4,15 @@
 
 # Vogelkop-MorphePatches
 
+**[v1.7.5-rc.1 dev preview](docs/v1.7.5-testing.md)** · For Beta 104, start from the Opera Browser Beta card with a fresh complete APKM and architecture optimization off. Use recovery only for a missing engine.
+
 > **[v1.6.1](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.6.1)** improves Beta startup safety and documents Morphe Manager ABI handling. Verify the [new signing key](morphe-signing.pub). **Disable native library stripping for Beta 105; actual ARM-device startup remains unverified.** See [testing notes](docs/v1.6.1-testing.md).
+
+**v1.7.3-rc.1 preview** · To go straight to the browser, enable **Skip welcome screen** in Manager. It applies to Stable 103.3.5234.91185 and 105.1.5290.92006 APKs and Beta 104.0.5262.91143 and 105.1.5290.91889 APKMs, plus GX 3.3.19 and Mini 99.8.2254.3041 and 99.9.2254.3456 APKs. Leave both startup overrides off. [See what the option changes and what still needs a phone test](docs/beta-104-manager.md#skip-welcome-screen).
+
+Stable 103 now has optional first-use ad blocking and live-score defaults. Mini 99.9 has separate opt-in ad blocking and quiet sports defaults. [Seven-build checks and remaining device gates](docs/v1.7.3-testing.md).
+
+For **Opera Beta 104.0.5262.91143**, start with the full stock APKM and disable **Strip unused native libraries**. On v1.6.1 also deselect **Ignore browser boot failures** and **Hide broken installation dialog**. On the preview, reset saved selections and leave **Force ARMv7 engine on Beta 104** and **Spoof app signature** off. First-use ad blocking and live-score defaults are optional on this build. VPN Pro banners and local appearance remain unsupported. See [Beta 104 patching and startup checks](docs/beta-104-manager.md).
 
 For **Opera Beta 105.1.5290.91889**, check the selection after **Proceed anyway**. On published bundles through v1.6.1, manually deselect **Ignore browser boot failures** and **Hide broken installation dialog**. Keep **Strip unused native libraries** off. This archive requires native 32-bit ARM support. See the [Manager comparison and device checks](docs/modal-beta-testing.md).
 
@@ -39,7 +47,7 @@ APKs, including the full decompressed partner whitelists.
 
 ## Check an APK before installation
 
-Run `python3 tools/check_opera.py export.apk` from this checkout with Python 3.11 or newer. For Beta 105 use the APK exported by Manager. For Stable, Mini and GX use the standalone stock APK. See [device checks, patch selection and JSON output](docs/check-opera.md) and [v1.7.0 candidate results](docs/v1.7.0-testing.md).
+Run `python3 tools/check_opera.py export.apk` from this checkout with Python 3.11 or newer. For Beta 104 and 105 use the APK exported by Manager. For Stable, Mini and GX use the standalone stock APK. See [device checks, patch selection and JSON output](docs/check-opera.md) and [v1.7.0 candidate results](docs/v1.7.0-testing.md).
 
 ## Verification & development tracks (read this first)
 
@@ -52,7 +60,7 @@ different artifacts and must not be confused:
 | **A — Morphe `.mpp` bundle** (the public patch source) | Kotlin patches in `patches/src/main/kotlin/…`, built and released as `patches-<version>.mpp` | **v1.6.1** (28 catalog entries) | **Yes** — add this repo as a Morphe patch source | See the compatibility matrix for tested variants, Android versions and outstanding native ARM checks. |
 | **B — custom universal APK** (historical, in `sandbox-backup/v14/` and the `sandbox-storage` release) | Pre-built, pre-signed Opera Beta APKs with a 44-patch smali set (40 enabled, 4 disabled) | **v14** (sha256 `0bab9fa5…329a1`) | No — these are APKs, not a Morphe source | v14 **pending**; v10 is the last device-proven floor (`44a70d1c…29ecd`). v11/v12/v13 are convicted unbootable. |
 
-The [published catalog](patches-list.json) lists 28 entries, including ten enabled by default across the family. Individual inputs receive a subset. The two Speed Dial entries target different browsers.
+The [v1.6.1 catalog](https://github.com/maniesh-NR/Vogelkop-MorphePatches/blob/v1.6.1/patches-list.json) has 28 entries. The [candidate catalog](patches-list.json) has 29, including eight enabled by default across the family. Individual inputs receive a subset. The two Speed Dial entries target different browsers.
 
 - [Patch-by-patch input matrix and regression checks](docs/v1.4.0-audit.md)
 - [Device results and known limitations](docs/compatibility-status.md)
@@ -79,16 +87,17 @@ verification that the result passes ART. This is a known gap (see
 
 ## Selected patches
 
-See the [full matrix](docs/v1.4.0-audit.md) for all 28 entries and distribution formats.
+See the [candidate checks](docs/v1.7.0-testing.md) for changes since the [original input matrix](docs/v1.4.0-audit.md).
 
 | App | Patch | What it does |
 |---|---|---|
 | All three apps | **Disable analytics & tracking** | Rewrites the tracker endpoint constants embedded in the dex to a dead host: 93 constants on stable/beta (Firebase Analytics `app-measurement.com`, Google Ads/Doubleclick/IMA, `pagead2.googlesyndication.com`, Leanplum's `Constants.API_HOST_NAME` static field, and — extended in v1.2.5 from a cross-analysis of community modded builds — the Pangle/TikTok pipeline (`*.pangle.io`, `*.tiktokpangle*`, `*.pglstatp*`, `analytics.tiktok.com`), the Liftoff/Vungle pipeline (`*.ads.vungle.com`), AppsFlyer incl. its Privacy-Sandbox trigger, and Google's crash telemetry on GX: 12 constants there). Firebase infrastructure that features depend on (push notifications, feature flags, GX's internal filter list) is deliberately untouched. |
 | Opera & Opera Beta | **Disable ad modules** | Rewrites the reflective class-name lookups (`com.opera.android.ads.{pangle,mintegral,liftoff}.*ModuleImpl`) to a non-existent class so no third-party ad SDK module is ever instantiated. Safe by construction: the module availability probe (`Lk8;->a0()Z`) wraps the class lookup in try/catch and falls back to a no-op ads provider, exactly like an uninstalled Pangle split. |
 | Stable, Beta, GX and Mini | **Remove ad & tracking permissions** | New in v1.2.5, from the modded-APK cross-analysis: removes ad-profiling and tracking permissions from AndroidManifest.xml — Google Privacy Sandbox (`ACCESS_ADSERVICES_AD_ID` / `_ATTRIBUTION` / `_TOPICS`), the Google Advertising ID (`AD_ID`), Play install-referrer attribution (`BIND_GET_INSTALL_REFERRER_SERVICE`), `READ_BASIC_PHONE_STATE` and the Huawei AppGallery telemetry shim (remove-if-present; 5 on stable/beta, 4 on GX). Mini removes ad-related permissions only. |
-| Opera & Opera Beta | **Ignore browser boot failures** | The Chromium engine ships inside the APK (an 84 MB 32-bit `libopera.so`, kept byte-identical by patching). If its load or start still fails (e.g. x86 hardware without ARM translation), Opera's MainLibraryBoot coordinator announces the failure to the welcome flow, which previously called the now-hidden *broken installation* dialog and then waited forever — the "stuck on the purple splash, black screen after restart" symptom. This patch converts those failure announcements into success notifications on supported versions. It cannot repair a missing or incompatible engine. Beta 105 is excluded. The coordinator and its callback interface are located fully structurally (stable `"MainLibraryBoot: "` log tag). |
+| Stable, Beta, GX and Mini | **Skip welcome screen** | Optional. Selects the direct startup route on seven exact builds. See the [device results](docs/v1.7.0-testing.md#direct-launch-and-public-web-test). |
+| Stable 103 | **Ignore browser boot failures** | Off by default. Converts engine failure callbacks into success notifications. A missing engine can still cause a native method error. The candidate preserves failure callbacks on every Beta build. |
 | Opera, Opera Beta & GX | **Spoof app signature** | Presents Opera's original "Opera Software" signing certificate to the app instead of the Morphe key. Since v1.2.3 this works in two independent layers: (1) every signature-reading call site in the app (`PackageManager.getPackageInfo`, `hasSigningCertificate`, `SigningInfo.getApkContentsSigners/…`) is redirected to a bundled extension helper that swaps the certificate in the result — deterministic and reflection-free (ported from the Morphe universal "Spoof signature" pattern, kveld9/MorpheApp lineage); (2) a `PackageInfo.CREATOR` parcel proxy installed from a re-parented Application subclass covers reads that bypass those call sites. The official certificate (SHA-256 `5d6afbf8…b8`) is bundled; an optional `signature` option accepts a custom Base64 DER. Nothing can escape the hook's initializer, and any failure inside the parcel proxy falls back to the untouched parcel. |
-| Opera & Opera Beta | **Hide broken installation dialog** | Neutralizes the modal *"Your app installation appears to be broken. Try to uninstall and reinstall … again."* This dialog is Opera's **crash-recovery nag**, not a signature check — it also appears on unmodified installs after a crash, inside app-cloning tools (dual-space), or on ARM/x86 mismatches. Because a patched build cannot be "fixed" by reinstalling, the patch turns the dialog builder into a no-op and forces the `OperaApplication` broken-installation flag to `false` so startup continues normally. See [`evidence/ANALYSIS.md`](evidence/ANALYSIS.md) §"Broken installation dialog" for the full chain. |
+| Stable | **Hide broken installation dialog** | Off by default. Suppresses the installation warning. The candidate keeps this warning visible on Beta so the browser can report a failed engine start. |
 | Opera & Opera Beta | **Remove sponsored Speed Dial** | Appends `WHERE 0` to the suggested-sites database queries (`SELECT * FROM partner_data`, `… FROM partner_tree LIMIT 1`, `… FROM domain_data`), so no sponsored/partner tiles are ever shown. Schema and regular Speed Dial are untouched. |
 | Opera & Opera Beta | **Disable Acceptable Ads whitelist** | Scans `assets/abp_files/op/`, detects lists that consist *only* of allow directives (`DOCUMENT`/`WHITE.PLAIN`/`WHITE.GLOB` and no `BLACK` section) and replaces them with an empty compiled list under the same file name. Neutralizes the Google/Yandex measurement whitelist and the Taboola/gambling/affiliate whitelist — and any future pure-whitelist list Opera adds. |
 | Opera GX | **Remove sponsored Speed Dial** | Strips sponsored entries (Eneba, Instant Gaming, Amazon and other affiliates routed through `operagx.gg`, or carrying a `realUrl` partner field) from `assets/preloadedTopSites/*.json`, keeping organic tiles like YouTube/Twitch. |
