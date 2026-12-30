@@ -1,3 +1,13 @@
+## 2026-12-30 — physical Galaxy A72 verification
+
+Beta 104/105 and GX v1.7.4-rc.1 passed live fresh startup, Google HTTPS
+navigation, and stop/start settings persistence in Samsung Remote Test Lab.
+Both Betas retained and ran their ARMv7 engine with Force ARMv7 disabled
+and architecture optimization off. All three test APKs removed; session ended.
+See docs/v1.7.4-testing.md for exact hashes and scope. A50 Manager patching,
+Force ARMv7 enabled and Stable/Mini remain outside this device run.
+Keep Actions disabled and preserve signing identity.
+
 ## 2026-12-30 — v1.7.3-rc.1 cross-variant preview
 
 ## 2026-12-30 Beta engine preview
