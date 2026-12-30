@@ -183,3 +183,23 @@ internal val MINI_PERMISSIONS_AND_MEASUREMENT = Compatibility(
         AppTarget(version = "99.9.2254.3456", isExperimental = true),
     ),
 )
+
+// Only the two measured first-use settings are available on Stable 103.
+internal val SETTINGS_STABLE = Compatibility(
+    name = "Opera Browser",
+    packageName = "com.opera.browser",
+    apkFileType = ApkFileType.APK,
+    appIconColor = 0xFF1B36,
+    targets = listOf(
+        AppTarget(version = "103.3.5234.91185", isExperimental = true),
+        AppTarget(version = STABLE_105, isExperimental = true),
+    ),
+)
+
+internal val MINI99_SETTINGS = Compatibility(
+    name = "Opera Mini",
+    packageName = "com.opera.mini.native",
+    apkFileType = ApkFileType.APK,
+    appIconColor = 0xFF1B36,
+    targets = listOf(AppTarget(version = "99.9.2254.3456", isExperimental = true)),
+)

@@ -140,7 +140,7 @@ class PreflightTest(unittest.TestCase):
             self.assertEqual(r['defaults'].count('Remove sponsored Speed Dial'), 1)
         r = selection(self.catalog, 'com.opera.mini.native', '99.9.2254.3456', True, [])
         self.assertEqual(r['defaults'] + r['optional'],
-                         ['Remove ad & tracking permissions', 'Limit Mini measurement endpoints', 'Skip welcome screen'])
+                         ['Remove ad & tracking permissions', 'Limit Mini measurement endpoints', 'Mini ad blocking on first use (99.9)', 'Mini quiet sports defaults 99.9', 'Skip welcome screen'])
 
     def test_welcome_selection_has_exact_version_and_format(self):
         name = 'Skip welcome screen'
@@ -200,7 +200,7 @@ class PreflightTest(unittest.TestCase):
     def test_v161_catalog_delta_is_limited_to_startup_and_settings(self):
         # Canonical v1.6.1 array, excluding signature spoof (separately checked
         # by test_signature_startup_policy).
-        self.assertEqual(len(index(self.catalog)), 30)
+        self.assertEqual(len(index(self.catalog)), 32)
         arm = next(p for p in self.catalog['patches'] if p['name'] == ARMV7_PATCH)
         self.assertFalse(arm['default'])
         self.assertEqual({(a['packageName'], a['apkFileType'], t['version'], t['isExperimental'])
@@ -220,9 +220,19 @@ class PreflightTest(unittest.TestCase):
         })
         # Reverse the documented changes to compare the rest of the catalog byte for byte.
         self.catalog['patches'].remove(skip)
+        for name in ('Mini ad blocking on first use (99.9)', 'Mini quiet sports defaults 99.9'):
+            row = next(p for p in self.catalog['patches'] if p['name'] == name)
+            self.assertFalse(row['default'])
+            self.assertEqual({(a['packageName'], a['apkFileType'], t['version'], t['isExperimental'])
+                              for a in row['compatiblePackages'] for t in a['targets']},
+                             {('com.opera.mini.native', 'APK', '99.9.2254.3456', True)})
+            self.catalog['patches'].remove(row)
         for name in ('Disable live scores by default', 'Enable ad blocking on first use'):
             row = next(p for p in self.catalog['patches'] if p['name'] == name)
             self.assertFalse(row['default'])
+            stable = next(pkg for pkg in row['compatiblePackages'] if pkg['packageName'] == 'com.opera.browser')
+            self.assertEqual(stable['targets'].pop(0), dict(version='103.3.5234.91185',
+                             versionCodes=None, isExperimental=True, minSdk=None, description=None))
             beta = next(pkg for pkg in row['compatiblePackages'] if pkg['packageName'] == BETA)
             self.assertEqual(beta['targets'].pop(0), dict(version=VERSION_104, versionCodes=None,
                              isExperimental=True, minSdk=None, description=None))

@@ -1,3 +1,12 @@
+## 2026-12-30 — v1.7.3-rc.1 cross-variant preview
+
+Exact Stable 103 and Mini 99.9 optional settings added; no broad version
+expansion. Seven-build Manager regression runner and class/native inventory
+checks added. Keep PR #17 open, main stable and Actions disabled. Device
+startup, Google, restart and settings persistence remain ARM test gates.
+Verify signed bundle and all release assets before moving dev. Signing key
+unchanged; see documented recovery procedure. Never publish stock APKs.
+
 ## 2026-12-29 — v1.7.2-rc.1 Android test candidate
 
 Beta 104 now keeps the original native libraries by default and guards signature

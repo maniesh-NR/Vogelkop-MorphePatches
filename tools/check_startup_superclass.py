@@ -10,7 +10,7 @@ APP = 'Lcom/opera/android/OperaApplication;'
 BASE = 'Landroid/app/Application;'
 
 
-def classes(data, all_application_classes=False):
+def classes(data, all_application_classes=False, all_classes=False):
     if not data.startswith(b'dex\n'):
         raise ValueError('expected DEX')
     word = lambda offset: struct.unpack_from('<I', data, offset)[0]
@@ -24,7 +24,7 @@ def classes(data, all_application_classes=False):
     for base in range(word(100), word(100) + word(96) * 32, 32):
         name = descriptor(word(base))
         parent = descriptor(word(base + 8))
-        if name in (HOOK, APP) or (all_application_classes and parent in (BASE, HOOK)):
+        if all_classes or name in (HOOK, APP) or (all_application_classes and parent in (BASE, HOOK)):
             yield name, word(base + 4), parent
 
 

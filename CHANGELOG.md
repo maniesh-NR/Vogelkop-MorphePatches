@@ -5,6 +5,13 @@ Opera GX) are documented here. Versions follow the tags in this repository;
 each tag matches a GitHub release carrying the compiled `patches-<version>.mpp`
 bundle.
 
+## v1.7.3-rc.1 — cross-variant settings preview
+
+- Extend the optional ad-blocking and live-score defaults to exact Stable 103.
+- Add separate experimental ad-blocking and quiet sports defaults for Mini 99.9. Keep the Mini 99.8 privacy patch excluded.
+- Add stock class/native inventory checks and a seven-build Manager regression runner.
+- Keep signing identity unchanged. Physical ARM-device verification remains pending. See [testing notes](docs/v1.7.3-testing.md).
+
 ## v1.7.2-rc.1 — Opera Beta 104 startup preview
 
 - Leave Force ARMv7 off by default. Reset saved selections to retain the original native libraries.

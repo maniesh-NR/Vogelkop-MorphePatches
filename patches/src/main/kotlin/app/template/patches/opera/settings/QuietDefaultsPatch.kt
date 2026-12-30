@@ -16,6 +16,7 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.packageMetadata
 import app.template.patches.opera.BETA_104
 import app.template.patches.opera.SETTINGS_BETA
+import app.template.patches.opera.SETTINGS_STABLE
 import app.template.patches.opera.SNAPSHOT_BETA
 import app.template.patches.opera.SNAPSHOT_STABLE
 import app.template.patches.opera.supportsSnapshotPatch
@@ -82,10 +83,10 @@ val operaPrivacyDefaultsPatch = defaultsPatch(
 )
 
 @Suppress("unused")
-val adDefaults = defaultsPatch("Enable ad blocking on first use", "Start with the ad blocker enabled. Saved preferences take priority.", setOf("ad_blocking"), enabled = true, beta104 = true)
+val adDefaults = defaultsPatch("Enable ad blocking on first use", "Start with the ad blocker enabled. Saved preferences take priority.", setOf("ad_blocking"), enabled = true, olderLayouts = true)
 
 @Suppress("unused")
-val quietScores = defaultsPatch("Disable live scores by default", "Default live scores and betting odds to off.", setOf("live_scores_enabled", "live_scores_odds_enabled"), beta104 = true)
+val quietScores = defaultsPatch("Disable live scores by default", "Default live scores and betting odds to off.", setOf("live_scores_enabled", "live_scores_odds_enabled"), olderLayouts = true)
 
 @Suppress("unused")
 val quietNews = defaultsPatch("Disable news feed by default", "Start with the news feed disabled on all screen sizes.", setOf("enable_newsfeed"))
@@ -93,16 +94,18 @@ val quietNews = defaultsPatch("Disable news feed by default", "Start with the ne
 @Suppress("unused")
 val quietRewards = defaultsPatch("Disable Rewards by default", "Start with Rewards disabled.", setOf("enable_rewards"))
 
-private fun defaultsPatch(name: String, description: String, keys: Set<String>, enabled: Boolean = false, beta104: Boolean = false) = patch(
+private fun defaultsPatch(name: String, description: String, keys: Set<String>, enabled: Boolean = false, olderLayouts: Boolean = false) = patch(
     name = name,
     description = description,
     default = false,
 ) {
-    compatibleWith(SNAPSHOT_STABLE, if (beta104) SETTINGS_BETA else SNAPSHOT_BETA)
+    compatibleWith(if (olderLayouts) SETTINGS_STABLE else SNAPSHOT_STABLE, if (olderLayouts) SETTINGS_BETA else SNAPSHOT_BETA)
     execute {
-        val use104 = beta104 && packageMetadata.packageName == "com.opera.browser.beta" &&
+        val use104 = olderLayouts && packageMetadata.packageName == "com.opera.browser.beta" &&
             packageMetadata.versionName == BETA_104 && packageMetadata.versionCode == "1910404306"
-        if (!use104 && !supportsSnapshotPatch(name)) return@execute
+        val use103 = olderLayouts && packageMetadata.packageName == "com.opera.browser" &&
+            packageMetadata.versionName == "103.3.5234.91185" && packageMetadata.versionCode == "1910312408"
+        if (!use104 && !use103 && !supportsSnapshotPatch(name)) return@execute
         var changed = false
         classDefForEach { cls ->
             if (cls.type != "Lcom/opera/android/settings/SettingsManager;") return@classDefForEach
@@ -165,12 +168,16 @@ private fun defaultsPatch(name: String, description: String, keys: Set<String>, 
         for (key in keys.intersect(setOf("ad_blocking", "live_scores_enabled"))) {
             var overrides = 0
             classDefForEach { cls ->
-                if (use104) {
+                if (use103) {
+                    if (cls.type != "Lcfh;") return@classDefForEach
+                } else if (use104) {
                     if (cls.type != "Lxnh;") return@classDefForEach
                 } else if (cls.type !in setOf("Lrvh;", "Lgyh;")) return@classDefForEach
                 for (m in mutableClassDefBy(cls).methods) {
                     if (m.returnType != "V") continue
-                    if (use104) {
+                    if (use103) {
+                        if (m.name != "v" || m.parameterTypes.map { it.toString() } != listOf("Lbfh;")) continue
+                    } else if (use104) {
                         if (m.name != "u" || m.parameterTypes.map { it.toString() } != listOf("Lwnh;")) continue
                     } else if (m.name != "v") continue
                     val ops = m.implementation?.instructions?.toList() ?: continue

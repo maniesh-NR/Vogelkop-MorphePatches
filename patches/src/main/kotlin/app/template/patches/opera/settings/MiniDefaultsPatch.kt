@@ -8,6 +8,9 @@ import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.template.patches.opera.OPERA_MINI_DIRECT_COMPATIBILITY
+import app.template.patches.opera.MINI99_SETTINGS
+import app.morphe.patcher.patch.packageMetadata
+import app.template.patches.patchLog
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
 import com.android.tools.smali.dexlib2.iface.instruction.*
@@ -169,5 +172,88 @@ val miniSports = patch(
             changed = true
         }
         if (!changed) throw PatchException("Mini sports preferences missing")
+    }
+}
+
+@Suppress("unused")
+val miniSports99 = patch(
+    name = "Mini quiet sports defaults 99.9",
+    description = "Start with football, odds, the scoreboard and sports navigation off. Server overrides may still apply.",
+    default = false,
+) {
+    compatibleWith(MINI99_SETTINGS)
+    execute {
+        if (packageMetadata.packageName != "com.opera.mini.native" ||
+            packageMetadata.versionName != "99.9.2254.3456" || packageMetadata.versionCode != "1000623488") {
+            patchLog.warning("Skipped Mini 99.9-only patch on an unsupported build.")
+            return@execute
+        }
+        var changed = false
+        classDefForEach { cls ->
+            if (cls.type != "Lis10;") return@classDefForEach
+            val m = mutableClassDefBy(cls).methods.single { it.name == "<clinit>" }
+            val ops = m.implementation!!.instructions.toList()
+            val bool = (ops.getOrNull(1) as? ReferenceInstruction)?.reference as? FieldReference
+                ?: throw PatchException("Unknown Mini sports Boolean layout")
+            val off = ops.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+                .first { it.name == "FALSE" && it.definingClass == "Ljava/lang/Boolean;" }
+            val flags = ops.mapIndexedNotNull { i, op ->
+                val call = op as? Instruction35c ?: return@mapIndexedNotNull null
+                if (call.registerD != 1 || (call.reference as? MethodReference)?.definingClass != "Ltix\$a;") return@mapIndexedNotNull null
+                ((ops.getOrNull(i-1) as? ReferenceInstruction)?.reference as? StringReference)?.string
+            }
+            if (flags != listOf("football_available", "football_enabled", "football_odds_huid_extension_present",
+                "sports_scoreboard_enabled", "sports_navigation_shortcut_enabled") ||
+                bool.name != "TRUE" || bool.definingClass != off.definingClass || (ops[1] as OneRegisterInstruction).registerA != 1)
+                throw PatchException("Unexpected sports keys: $flags")
+            m.replaceInstruction(1, BuilderInstruction21c(Opcode.SGET_OBJECT, 1, off))
+            changed = true
+        }
+        if (!changed) throw PatchException("Mini sports preferences missing")
+    }
+}
+
+@Suppress("unused")
+val miniAd99 = patch(
+    name = "Mini ad blocking on first use (99.9)",
+    description = "Start with ad blocking enabled on the verified Mini 99.9 build. Keep manual controls.",
+    default = false,
+) {
+    compatibleWith(MINI99_SETTINGS)
+    execute {
+        if (packageMetadata.packageName != "com.opera.mini.native" ||
+            packageMetadata.versionName != "99.9.2254.3456" || packageMetadata.versionCode != "1000623488") {
+            patchLog.warning("Skipped Mini 99.9-only patch on an unsupported build.")
+            return@execute
+        }
+        var settings = false
+        classDefForEach { cls ->
+            fun reject(): Nothing = throw PatchException("Unexpected Mini 99.9 settings layout")
+            if (cls.type != "Lb600;") return@classDefForEach
+            val m = mutableClassDefBy(cls).methods.singleOrNull { it.name == "<init>" } ?: reject()
+            val code = m.implementation?.instructions?.toList() ?: reject()
+            val keys = setOf("default_ad_blocking")
+            val seen = mutableSetOf<String>()
+            for ((i, op) in code.withIndex()) {
+                val key = ((op as? ReferenceInstruction)?.reference as? StringReference)?.string ?: continue
+                if (key !in keys) continue
+                val on = key == "default_ad_blocking"
+                val call = code.getOrNull(i + 1) as? Instruction35c ?: reject()
+                val ref = call.reference as? MethodReference ?: reject()
+                if (!seen.add(key) || call.opcode != Opcode.INVOKE_VIRTUAL || call.registerCount != 3 ||
+                    call.registerC != 0 || call.registerD != (op as OneRegisterInstruction).registerA ||
+                    call.registerE != (if (on) 3 else 8) || ref.definingClass != "Landroid/os/BaseBundle;" ||
+                    ref.name != "putInt" || ref.parameterTypes.map { it.toString() } != listOf("Ljava/lang/String;", "I")) reject()
+                for (reg in listOf(3, 8)) {
+                    val literal = code.take(i).lastOrNull { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == reg } ?: reject()
+                    if (literal.opcode != Opcode.CONST_4 || (literal as NarrowLiteralInstruction).narrowLiteral != (if (reg == 8) 1 else 0)) reject()
+                }
+                m.replaceInstruction(i + 1, BuilderInstruction35c(Opcode.INVOKE_VIRTUAL, 3, 0, call.registerD,
+                    if (on) 8 else 3, 0, 0, call.reference))
+            }
+            if (seen != keys) reject()
+            settings = true
+        }
+        if (!settings) throw PatchException("Missing ad blocking default")
     }
 }

@@ -6,7 +6,9 @@
 
 > **[v1.6.1](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.6.1)** improves Beta startup safety and documents Morphe Manager ABI handling. Verify the [new signing key](morphe-signing.pub). **Disable native library stripping for Beta 105; actual ARM-device startup remains unverified.** See [testing notes](docs/v1.6.1-testing.md).
 
-**v1.7.2-rc.1 preview** · To go straight to the browser, enable **Skip welcome screen** in Manager. It applies to Stable 103.3.5234.91185 and 105.1.5290.92006 APKs and Beta 104.0.5262.91143 and 105.1.5290.91889 APKMs, plus GX 3.3.19 and Mini 99.8.2254.3041 and 99.9.2254.3456 APKs. Leave both startup overrides off. [See what the option changes and what still needs a phone test](docs/beta-104-manager.md#skip-welcome-screen).
+**v1.7.3-rc.1 preview** · To go straight to the browser, enable **Skip welcome screen** in Manager. It applies to Stable 103.3.5234.91185 and 105.1.5290.92006 APKs and Beta 104.0.5262.91143 and 105.1.5290.91889 APKMs, plus GX 3.3.19 and Mini 99.8.2254.3041 and 99.9.2254.3456 APKs. Leave both startup overrides off. [See what the option changes and what still needs a phone test](docs/beta-104-manager.md#skip-welcome-screen).
+
+Stable 103 now has optional first-use ad blocking and live-score defaults. Mini 99.9 has separate opt-in ad blocking and quiet sports defaults. [Seven-build checks and remaining device gates](docs/v1.7.3-testing.md).
 
 For **Opera Beta 104.0.5262.91143**, start with the full stock APKM and disable **Strip unused native libraries**. On v1.6.1 also deselect **Ignore browser boot failures** and **Hide broken installation dialog**. On the preview, reset saved selections and leave **Force ARMv7 engine on Beta 104** and **Spoof app signature** off. First-use ad blocking and live-score defaults are optional on this build. VPN Pro banners and local appearance remain unsupported. See [Beta 104 patching and startup checks](docs/beta-104-manager.md).
 
