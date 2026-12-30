@@ -1,3 +1,7 @@
+## 2026-12-30 — v1.7.5-rc.1
+
+See docs/v1.7.5-testing.md. A72 Manager patching and runtime checks passed with six defaults. Recovery verified on host. A50 17-patch reproduction still needs the exact selection and input. Keep Actions disabled and signing key unchanged.
+
 ## 2026-12-30 — physical Galaxy A72 verification
 
 Beta 104/105 and GX v1.7.4-rc.1 passed live fresh startup, Google HTTPS

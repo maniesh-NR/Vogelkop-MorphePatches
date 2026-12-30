@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.4",
+  "version": "1.7.5",
   "patches": [
     {
       "name": "Disable Acceptable Ads whitelist",
@@ -1238,6 +1238,43 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Recover Beta 104 engine",
+      "description": "Optional recovery for a reduced Beta 104 input. Select the complete original 104.0.5262.91143 APKM in this patch's options. Leave architecture optimization off.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.opera.browser.beta",
+          "name": "Opera Browser Beta",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#C15746",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "104.0.5262.91143",
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "stockApkm",
+          "title": "Original Beta 104 APKM",
+          "description": "Complete unmodified 104.0.5262.91143 archive. Used only if the engine is absent.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Remove ad & tracking permissions",

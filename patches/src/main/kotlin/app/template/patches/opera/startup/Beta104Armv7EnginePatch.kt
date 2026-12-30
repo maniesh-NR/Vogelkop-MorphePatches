@@ -10,6 +10,9 @@ import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.rawResourcePatch
 import app.morphe.patcher.patch.resourceFile
 import app.template.patches.patchLog
+import app.morphe.patcher.patch.filePathOption
+import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
 import java.io.File
 import java.security.MessageDigest
 
@@ -33,23 +36,72 @@ private fun digest(file: File): String {
     return sha.digest().joinToString("") { "%02x".format(it) }
 }
 
-// Shared dependency. Check the ZIP index once, without staging an 84–86 MB engine.
-internal val validateBetaEngine = rawResourcePatch {
+private const val STOCK_104 = "bdc02299e88ac7c106f4d28b6125d79108736c4cbeee58c220c4ca2f19b86326"
+private const val ENGINE_104 = "c5a0a0053a99a6ae3d8b92fb882563d40134c85bc2d44541d9e4a04062d8da79"
+private const val ARM = "lib/armeabi-v7a/"
+
+// Stream only the native entries from the two known modules. Never extract ZIP paths directly.
+private fun restoreLibraries(source: File, entries: Set<String>, output: (String) -> File) {
+    if (!source.isFile || digest(source) != STOCK_104) {
+        throw PatchException("Recovery requires the original Beta 104.0.5262.91143 APKM (SHA-256 $STOCK_104).")
+    }
+    val restored = mutableSetOf<String>()
+    ZipFile(source).use { archive ->
+        for (module in listOf("base.apk", "split_pangle_ads.apk")) {
+            ZipInputStream(archive.getInputStream(archive.getEntry(module)).buffered()).use { zip ->
+                while (true) {
+                    val name = zip.nextEntry?.name ?: break
+                    if (!name.startsWith(ARM) || !name.endsWith(".so") || name in entries) continue
+                    if (!name.removePrefix(ARM).matches(Regex("[a-zA-Z0-9_.-]+")) || !restored.add(name)) {
+                        throw PatchException("Invalid Beta 104 recovery library path.")
+                    }
+                    output(name).outputStream().buffered().use { zip.copyTo(it, 65536) }
+                }
+            }
+        }
+    }
+    if (ENGINE !in restored || digest(output(ENGINE)) != ENGINE_104 || digest(source) != STOCK_104) {
+        throw PatchException("Beta 104 recovery verification failed. No APK exported.")
+    }
+    patchLog.info("Restored ${restored.size} missing ARMv7 libraries from verified Beta 104 stock.")
+}
+
+internal val validateBetaEngine = rawResourcePatch(
+    name = "Recover Beta 104 engine",
+    description = "Optional recovery for a reduced Beta 104 input. Select the complete original 104.0.5262.91143 APKM in this patch's options. Leave architecture optimization off.",
+    default = false,
+) {
+    compatibleWith(Compatibility(
+        name = "Opera Browser Beta", packageName = "com.opera.browser.beta",
+        apkFileType = ApkFileType.APKM, appIconColor = 0xC15746,
+        targets = listOf(AppTarget(version = VERSION, isExperimental = true)),
+    ))
+    val stock by filePathOption(
+        key = "stockApkm", title = "Original Beta 104 APKM",
+        description = "Complete unmodified 104.0.5262.91143 archive. Used only if the engine is absent.",
+        allowedExtensions = listOf("apkm"),
+    )
     execute {
         if (packageMetadata.packageName != "com.opera.browser.beta") return@execute
         val target = packageMetadata.versionName to packageMetadata.versionCode
-        if (target != (VERSION to VERSION_CODE) && target != ("105.1.5290.91889" to "1910506306")) {
-            return@execute
-        }
-        val engines = listApkEntries("lib/").filter { it.endsWith("/libopera.so") }
-        if (engines != listOf(ENGINE)) {
-            throw PatchException(
-                "Opera Beta needs exactly one ARMv7 browser engine ($ENGINE). " +
-                    "Turn off Settings > Patcher > Optimize for device architecture, then select " +
-                    "a fresh complete APKM from storage. A reduced saved original cannot restore missing libraries."
+        if (target != (VERSION to VERSION_CODE) && target != ("105.1.5290.91889" to "1910506306")) return@execute
+        val libs = listApkEntries("lib/").filter { it.endsWith(".so") }
+        val engines = libs.filter { it.endsWith("/libopera.so") }
+        val summary = "Beta ${target.first}: ${libs.count { it.startsWith(ARM) }} ARMv7 and " +
+            "${libs.count { it.startsWith("lib/arm64-v8a/") }} ARM64 libraries."
+        when {
+            engines == listOf(ENGINE) -> patchLog.info("$summary ARMv7 engine present.")
+            engines.isNotEmpty() -> throw PatchException(
+                "$summary Expected only $ENGINE, found ${engines.size}: ${engines.take(4).joinToString().take(300)}."
+            )
+            target.first == VERSION && !stock.isNullOrBlank() ->
+                restoreLibraries(File(stock!!), libs.toSet()) { resourceFile(it, copy = false) }
+            else -> throw PatchException(
+                "$summary Missing $ENGINE in patch input. Turn off Optimize for device architecture and " +
+                    "select a fresh complete APKM from storage." +
+                    if (target.first == VERSION) " Or select Recover Beta 104 engine and supply the original APKM." else ""
             )
         }
-        patchLog.info("Opera Beta: ARMv7 engine present in input. Keep Optimize for device architecture off during export.")
     }
 }
 

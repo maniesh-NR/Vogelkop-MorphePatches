@@ -200,7 +200,15 @@ class PreflightTest(unittest.TestCase):
     def test_v161_catalog_delta_is_limited_to_startup_and_settings(self):
         # Canonical v1.6.1 array, excluding signature spoof (separately checked
         # by test_signature_startup_policy).
-        self.assertEqual(len(index(self.catalog)), 32)
+        self.assertEqual(len(index(self.catalog)), 33)
+        recovery = next(p for p in self.catalog['patches'] if p['name'] == 'Recover Beta 104 engine')
+        self.assertFalse(recovery['default'])
+        self.assertEqual([(o['key'], o['default'], o['required']) for o in recovery['options']],
+                         [('stockApkm', None, False)])
+        self.assertEqual({(a['packageName'], a['apkFileType'], t['version'], t['isExperimental'])
+                          for a in recovery['compatiblePackages'] for t in a['targets']},
+                         {(BETA, 'APKM', VERSION_104, True)})
+        self.catalog['patches'].remove(recovery)
         arm = next(p for p in self.catalog['patches'] if p['name'] == ARMV7_PATCH)
         self.assertFalse(arm['default'])
         self.assertEqual({(a['packageName'], a['apkFileType'], t['version'], t['isExperimental'])

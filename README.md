@@ -4,6 +4,8 @@
 
 # Vogelkop-MorphePatches
 
+**[v1.7.5-rc.1 dev preview](docs/v1.7.5-testing.md)** · For Beta 104, start from the Opera Browser Beta card with a fresh complete APKM and architecture optimization off. Use recovery only for a missing engine.
+
 > **[v1.6.1](https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/tag/v1.6.1)** improves Beta startup safety and documents Morphe Manager ABI handling. Verify the [new signing key](morphe-signing.pub). **Disable native library stripping for Beta 105; actual ARM-device startup remains unverified.** See [testing notes](docs/v1.6.1-testing.md).
 
 **v1.7.3-rc.1 preview** · To go straight to the browser, enable **Skip welcome screen** in Manager. It applies to Stable 103.3.5234.91185 and 105.1.5290.92006 APKs and Beta 104.0.5262.91143 and 105.1.5290.91889 APKMs, plus GX 3.3.19 and Mini 99.8.2254.3041 and 99.9.2254.3456 APKs. Leave both startup overrides off. [See what the option changes and what still needs a phone test](docs/beta-104-manager.md#skip-welcome-screen).

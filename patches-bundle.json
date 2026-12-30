@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-30T14:57:04",
+  "created_at": "2026-12-30T20:51:22",
   "public_key": "e2W/fxtk6DY6cMFuu/UVLreaphn2BImP8ZKsXw8+n9g=",
-  "description": "## v1.7.4-rc.1 \u2014 Opera Beta engine validation\n\nBeta 104 (1910404306) and 105 (1910506306) now reject inputs missing the expected ARMv7 engine. The optional Force ARMv7 patch for Beta 104 verifies the two placeholders without extracting the 84 MB engine.\n\nTurn off **Settings \u2192 Patcher \u2192 Optimize for device architecture** in Manager before selecting a fresh complete APKM. Avoid previously optimized saved originals. Keep Force ARMv7 off for the first run. Manager can still strip libraries after validation.\n\nSeven host exports and five reduced-input checks passed. Galaxy A50 startup, browsing and settings persistence remain unverified. The signing key is unchanged.",
-  "download_url": "https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/download/v1.7.4-rc.1/patches-1.7.4.mpp",
+  "description": "## v1.7.5-rc.1 \u2014 Opera Beta 104 engine recovery\n\nValidation now reports library counts and distinguishes missing and conflicting engines. If the ARMv7 engine is missing, **Recover Beta 104 engine** can restore missing libraries from the verified original 104.0.5262.91143 APKM. Recovery and Force ARMv7 are off by default.\n\nTurn off **Optimize for device architecture** and use the Opera Browser Beta card with a fresh, complete APKM. Manager 2.13.0 on a Galaxy A72 passed all six defaults, installation, Google navigation and restart persistence. Recovery passed host tests only. The A50's 17-patch selection remains unverified. Signing key unchanged.",
+  "download_url": "https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/download/v1.7.5-rc.1/patches-1.7.5.mpp",
   "signature_download_url": "",
-  "version": "1.7.4"
+  "version": "1.7.5"
 }

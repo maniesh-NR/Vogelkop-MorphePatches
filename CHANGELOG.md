@@ -5,6 +5,12 @@ Opera GX) are documented here. Versions follow the tags in this repository;
 each tag matches a GitHub release carrying the compiled `patches-<version>.mpp`
 bundle.
 
+## v1.7.5-rc.1 — Opera Beta 104 engine recovery
+
+Validation now reports library counts and distinguishes missing and conflicting engines. If the ARMv7 engine is missing, **Recover Beta 104 engine** can restore missing libraries from the verified original 104.0.5262.91143 APKM. Recovery and Force ARMv7 are off by default.
+
+Turn off **Optimize for device architecture** and use the Opera Browser Beta card with a fresh, complete APKM. Manager 2.13.0 on a Galaxy A72 passed all six defaults, installation, Google navigation and restart persistence. Recovery passed host tests only. The A50's 17-patch selection remains unverified. Signing key unchanged.
+
 ## v1.7.4-rc.1 — Opera Beta engine validation
 
 Beta 104 (1910404306) and 105 (1910506306) now reject inputs missing the expected ARMv7 engine. The optional Force ARMv7 patch for Beta 104 verifies the two placeholders without extracting the 84 MB engine.
