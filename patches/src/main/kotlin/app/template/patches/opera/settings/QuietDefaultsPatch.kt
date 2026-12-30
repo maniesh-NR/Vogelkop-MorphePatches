@@ -1,5 +1,6 @@
 package app.template.patches.opera.settings
 
+import app.template.patches.opera.startup.validateBetaEngine
 import app.template.patches.patchLog
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.string
@@ -99,6 +100,7 @@ private fun defaultsPatch(name: String, description: String, keys: Set<String>, 
     description = description,
     default = false,
 ) {
+    dependsOn(validateBetaEngine)
     compatibleWith(if (olderLayouts) SETTINGS_STABLE else SNAPSHOT_STABLE, if (olderLayouts) SETTINGS_BETA else SNAPSHOT_BETA)
     execute {
         val use104 = olderLayouts && packageMetadata.packageName == "com.opera.browser.beta" &&

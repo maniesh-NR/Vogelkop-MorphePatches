@@ -1,3 +1,3 @@
-9cdd23dd92848da5a6335fbee30c5061442d648851bf34f67e31422f71aab2b6  patches-1.7.3-javadoc.mpp
-63a680b74b72535609b515c7be76039da4d0a166d57df8791d2edf8bcf8e2891  patches-1.7.3-sources.mpp
-05dff1eff8aa2f1639f6d07c94f277bdf3dacf3bc5fb29ad078b25efd9e6cca3  patches-1.7.3.mpp
+ed7cf6673c9f8fe674122f9fb39e3f4fcd882e03f71b289449bd1a45aa59daa7  patches-1.7.4-javadoc.mpp
+2c95edd937a50f3fc7bd274e5f8598e1136e26b46b1f534c6d3d8aea1c38c8fb  patches-1.7.4-sources.mpp
+f5a18cbd39cd03673e806c6448d651df3e0dc568da0d5a883048cf977aac4d58  patches-1.7.4.mpp

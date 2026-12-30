@@ -1,5 +1,6 @@
 package app.template.patches.opera.ads
 
+import app.template.patches.opera.startup.validateBetaEngine
 import app.template.patches.patchLog
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -48,6 +49,7 @@ val operaDisableAdModulesPatch = patch(
         "reflective class lookup used by the ad mediation layer.",
     default = true,
 ) {
+    dependsOn(validateBetaEngine)
     compatibleWith(OPERA_COMPATIBILITY, OPERA_DIRECT_COMPATIBILITY, OPERA_BETA_COMPATIBILITY)
 
     execute {

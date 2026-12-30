@@ -1,5 +1,9 @@
 ## 2026-12-30 — v1.7.3-rc.1 cross-variant preview
 
+## 2026-12-30 Beta engine preview
+
+See docs/v1.7.4-testing.md. Check the RC tag, assets and dev descriptor before resuming. Preserve main, the signing pin and disabled Actions. Device confirmation is still pending.
+
 Exact Stable 103 and Mini 99.9 optional settings added; no broad version
 expansion. Seven-build Manager regression runner and class/native inventory
 checks added. Keep PR #17 open, main stable and Actions disabled. Device

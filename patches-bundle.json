@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-30T09:50:21",
+  "created_at": "2026-12-30T14:57:04",
   "public_key": "e2W/fxtk6DY6cMFuu/UVLreaphn2BImP8ZKsXw8+n9g=",
-  "description": "## v1.7.3-rc.1 \u2014 cross-variant settings preview\n\nStable 103.3.5234.91185 now supports optional first-use ad blocking and live-score defaults. Mini 99.9.2254.3456 adds separate optional ad blocking and quiet sports defaults, without the 99.8 privacy option.\n\nOn Beta 104 use the complete stock APKM, reset selections and keep Force ARMv7, Strip unused native libraries, Spoof app signature and both boot-error overrides off. Start with defaults plus Skip welcome screen; try Google and relaunch. Real ARM-device startup, navigation and preference persistence remain unverified. Signing identity unchanged.\n",
-  "download_url": "https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/download/v1.7.3-rc.1/patches-1.7.3.mpp",
+  "description": "## v1.7.4-rc.1 \u2014 Opera Beta engine validation\n\nBeta 104 (1910404306) and 105 (1910506306) now reject inputs missing the expected ARMv7 engine. The optional Force ARMv7 patch for Beta 104 verifies the two placeholders without extracting the 84 MB engine.\n\nTurn off **Settings \u2192 Patcher \u2192 Optimize for device architecture** in Manager before selecting a fresh complete APKM. Avoid previously optimized saved originals. Keep Force ARMv7 off for the first run. Manager can still strip libraries after validation.\n\nSeven host exports and five reduced-input checks passed. Galaxy A50 startup, browsing and settings persistence remain unverified. The signing key is unchanged.",
+  "download_url": "https://github.com/maniesh-NR/Vogelkop-MorphePatches/releases/download/v1.7.4-rc.1/patches-1.7.4.mpp",
   "signature_download_url": "",
-  "version": "1.7.3"
+  "version": "1.7.4"
 }

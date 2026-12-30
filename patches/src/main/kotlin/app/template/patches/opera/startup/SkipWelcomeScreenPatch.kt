@@ -50,6 +50,7 @@ val skipWelcomeScreen = patch(
         "Skips first-run setup without granting privacy permissions. Engine errors remain visible with default patches.",
     default = false,
 ) {
+    dependsOn(validateBetaEngine)
     compatibleWith(
         Compatibility("com.opera.browser", "Opera Browser", apkFileType = ApkFileType.APK,
             appIconColor = 0xFF1B36, targets = stable.map { AppTarget(version = it, isExperimental = true) }),

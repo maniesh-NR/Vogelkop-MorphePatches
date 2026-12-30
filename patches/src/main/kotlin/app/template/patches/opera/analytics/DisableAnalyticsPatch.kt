@@ -1,5 +1,6 @@
 package app.template.patches.opera.analytics
 
+import app.template.patches.opera.startup.validateBetaEngine
 import app.template.patches.patchLog
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
@@ -41,6 +42,7 @@ private fun analyticsPatch(mini: Boolean) = patch(
         "Preserves unrelated URLs and cookie cleanup directives.",
     default = !mini,
 ) {
+    dependsOn(validateBetaEngine)
     if (mini) compatibleWith(MINI_PERMISSIONS_AND_MEASUREMENT) else compatibleWith(
         OPERA_COMPATIBILITY,
         OPERA_DIRECT_COMPATIBILITY,

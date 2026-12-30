@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.7.3",
+  "version": "1.7.4",
   "patches": [
     {
       "name": "Disable Acceptable Ads whitelist",
@@ -628,7 +628,7 @@
     },
     {
       "name": "Force ARMv7 engine on Beta 104",
-      "description": "Experimental: removes only the verified ARM64 placeholder libraries from the Beta 104 export so Android selects its real ARMv7 engine. Requires the complete APKM, 32-bit ARM support and native library stripping disabled. Keeps actual startup errors visible.",
+      "description": "Experimental: removes only the verified ARM64 placeholder libraries from the Beta 104 export so Android selects its real ARMv7 engine. Requires the complete APKM, 32-bit ARM support and Optimize for device architecture off. Keeps actual startup errors visible.",
       "default": false,
       "category": null,
       "compatiblePackages": [

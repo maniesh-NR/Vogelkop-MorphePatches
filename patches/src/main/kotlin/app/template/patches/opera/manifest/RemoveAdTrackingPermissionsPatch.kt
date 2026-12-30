@@ -1,5 +1,6 @@
 package app.template.patches.opera.manifest
 
+import app.template.patches.opera.startup.validateBetaEngine
 import app.template.patches.patchLog
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
@@ -55,6 +56,7 @@ val operaRemoveAdTrackingPermissionsPatch = resourcePatch(
         "install-referrer attribution, basic phone state and Huawei store junk (except the Opera Mini privacy pilot).",
     default = true,
 ) {
+    dependsOn(validateBetaEngine)
     compatibleWith(
         OPERA_COMPATIBILITY,
         OPERA_DIRECT_COMPATIBILITY,

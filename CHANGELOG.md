@@ -5,6 +5,16 @@ Opera GX) are documented here. Versions follow the tags in this repository;
 each tag matches a GitHub release carrying the compiled `patches-<version>.mpp`
 bundle.
 
+## v1.7.4-rc.1 — Opera Beta engine validation
+
+Beta 104 (1910404306) and 105 (1910506306) now reject inputs missing the expected ARMv7 engine. The optional Force ARMv7 patch for Beta 104 verifies the two placeholders without extracting the 84 MB engine.
+
+Turn off **Settings → Patcher → Optimize for device architecture** in Manager before selecting a fresh complete APKM. Avoid previously optimized saved originals. Keep Force ARMv7 off for the first run. Manager can still strip libraries after validation.
+
+Seven host exports and five reduced-input checks passed. Galaxy A50 startup, browsing and settings persistence remain unverified. The signing key is unchanged.
+
+[Testing and export checks](docs/v1.7.4-testing.md)
+
 ## v1.7.3-rc.1 — cross-variant settings preview
 
 - Extend the optional ad-blocking and live-score defaults to exact Stable 103.

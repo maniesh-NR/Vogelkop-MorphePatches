@@ -97,6 +97,7 @@ val operaStartupDiagnosticsPatch = bytecodePatch(
         "and never throws.",
     default = true,
 ) {
+    dependsOn(validateBetaEngine)
     compatibleWith(OPERA_COMPATIBILITY, OPERA_DIRECT_COMPATIBILITY, OPERA_BETA_COMPATIBILITY, OPERA_GX_COMPATIBILITY)
 
     extendWith("extensions/diag.mpe")

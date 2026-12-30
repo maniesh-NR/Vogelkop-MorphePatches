@@ -1,5 +1,6 @@
 package app.template.patches.opera.ads
 
+import app.template.patches.opera.startup.validateBetaEngine
 import app.template.patches.patchLog
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
@@ -47,6 +48,7 @@ val operaRemoveSponsoredSpeedDialPatch = patch(
         "Regular Speed Dial entries and bookmarks are not affected.",
     default = true,
 ) {
+    dependsOn(validateBetaEngine)
     compatibleWith(OPERA_COMPATIBILITY, OPERA_DIRECT_COMPATIBILITY, OPERA_BETA_COMPATIBILITY)
 
     execute {

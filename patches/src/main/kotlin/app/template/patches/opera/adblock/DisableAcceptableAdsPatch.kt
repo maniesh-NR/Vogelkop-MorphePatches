@@ -1,5 +1,6 @@
 package app.template.patches.opera.adblock
 
+import app.template.patches.opera.startup.validateBetaEngine
 import app.template.patches.patchLog
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
@@ -52,6 +53,7 @@ val operaDisableAcceptableAdsPatch = resourcePatch(
         "blocker actually blocks them.",
     default = true,
 ) {
+    dependsOn(validateBetaEngine)
     compatibleWith(OPERA_COMPATIBILITY, OPERA_DIRECT_COMPATIBILITY, OPERA_BETA_COMPATIBILITY)
 
     execute {
@@ -144,6 +146,7 @@ val disableSiteFixes = resourcePatch(
     description = "Remove both bundled Site Fixes entries and their menu record. Does not modify remote updates.",
     default = false,
 ) {
+    dependsOn(validateBetaEngine)
     compatibleWith(SNAPSHOT_STABLE, SNAPSHOT_BETA)
     execute {
         if (!supportsSnapshotPatch("Disable bundled Opera Site Fixes")) return@execute

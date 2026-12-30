@@ -1,5 +1,6 @@
 package app.template.patches.opera.settings
 
+import app.template.patches.opera.startup.validateBetaEngine
 import app.template.patches.patchLog
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
@@ -83,6 +84,7 @@ val quietPro = patch(
     description = "Suppress the Pro menu banner subscription and collapse the dedicated VPN Pro banner view. Leaves VPN connections and safety dialogs alone.",
     default = false,
 ) {
+    dependsOn(validateBetaEngine)
     compatibleWith(SNAPSHOT_STABLE, SNAPSHOT_BETA)
     execute {
         if (!supportsSnapshotPatch("Hide VPN Pro banners")) return@execute
@@ -121,6 +123,7 @@ val localAppearance = patch(
     description = "Use bundled wallpaper and icon choices without waiting for points. Leaves account balances and purchase records alone.",
     default = false,
 ) {
+    dependsOn(validateBetaEngine)
     compatibleWith(SNAPSHOT_STABLE, SNAPSHOT_BETA)
     execute {
         if (!supportsSnapshotPatch("Local appearance without daily check-ins")) return@execute
